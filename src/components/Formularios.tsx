@@ -14,6 +14,18 @@ function Aviso({ estado }: { estado: Estado }) {
   return null;
 }
 
+/**
+ * Lee un campo de texto del formulario. FormData.get() devuelve null si el
+ * campo no existe, y String(null) daría "null" sin avisar: aquí falla claro.
+ */
+function campo(datos: FormData, nombre: string): string {
+  const valor = datos.get(nombre);
+  if (typeof valor !== 'string') {
+    throw new Error(`Falta el campo "${nombre}" en el formulario.`);
+  }
+  return valor;
+}
+
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se ha podido completar. Inténtalo otra vez.');
 
 export function FormAcceso({ onHecho }: { onHecho: () => void }) {
@@ -24,14 +36,14 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
-    const email = String(datos.get('email'));
-    const contrasena = String(datos.get('contrasena'));
     setEstado({ tipo: 'enviando' });
     try {
+      const email = campo(datos, 'email');
+      const contrasena = campo(datos, 'contrasena');
       const usuario =
         modo === 'entrar'
           ? await entrar(email, contrasena)
-          : await registrar(String(datos.get('nombre')), email, contrasena);
+          : await registrar(campo(datos, 'nombre'), email, contrasena);
       iniciar(usuario);
       onHecho();
     } catch (err) {
@@ -99,7 +111,7 @@ export function FormContacto() {
     const datos = new FormData(form);
     setEstado({ tipo: 'enviando' });
     try {
-      await enviarMensaje(String(datos.get('email')), String(datos.get('mensaje')));
+      await enviarMensaje(campo(datos, 'email'), campo(datos, 'mensaje'));
       form.reset();
       setEstado({ tipo: 'hecho', texto: 'Mensaje enviado. Te responderemos por correo.' });
     } catch (err) {
@@ -134,10 +146,10 @@ export function FormSuscripcion() {
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const email = String(new FormData(form).get('email'));
+    const datos = new FormData(form);
     setEstado({ tipo: 'enviando' });
     try {
-      const resultado = await suscribir(email);
+      const resultado = await suscribir(campo(datos, 'email'));
       form.reset();
       setEstado({
         tipo: 'hecho',

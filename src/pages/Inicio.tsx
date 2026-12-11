@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { MapaComarca } from '../components/MapaComarca';
+import { fondo, fotos } from '../data/fotos';
 import { buscarMunicipio, municipios } from '../data/municipios';
 
 const etapas = [
@@ -37,59 +38,63 @@ export function Inicio() {
 
   return (
     <>
-      <section className="portada" aria-labelledby="titulo-portada">
-        <div className="portada-texto">
-          <h1 id="titulo-portada">Cinco pueblos entre la sierra y el Segura</h1>
-          <p className="portada-intro">
-            Bullas, Calasparra, Caravaca de la Cruz, Cehegín y Moratalla forman el Noroeste de
-            Murcia: tierra de frontera durante siglos, hoy de santuarios, castillos, arrozales y
-            viñas.
-          </p>
-          <ul className="lista-municipios" onMouseLeave={() => setActivo(null)}>
-            {municipios.map((m) => (
-              <li key={m.id}>
-                <Link
-                  to={`/${m.id}`}
-                  className={activo === m.id ? 'activo' : undefined}
-                  onMouseEnter={() => setActivo(m.id)}
-                  onFocus={() => setActivo(m.id)}
-                  onBlur={() => setActivo(null)}
-                >
-                  {m.nombre}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section className="portada con-foto" style={fondo(fotos.inicio)} aria-labelledby="titulo-portada">
+        <div className="portada-interior">
+          <div className="portada-texto">
+            <h1 id="titulo-portada">Cinco pueblos entre la sierra y el Segura</h1>
+            <p className="portada-intro">
+              Bullas, Calasparra, Caravaca de la Cruz, Cehegín y Moratalla forman el Noroeste de
+              Murcia: tierra de frontera durante siglos, hoy de santuarios, castillos, arrozales y
+              viñas.
+            </p>
+            <ul className="lista-municipios" onMouseLeave={() => setActivo(null)}>
+              {municipios.map((m) => (
+                <li key={m.id}>
+                  <Link
+                    to={`/${m.id}`}
+                    className={activo === m.id ? 'activo' : undefined}
+                    onMouseEnter={() => setActivo(m.id)}
+                    onFocus={() => setActivo(m.id)}
+                    onBlur={() => setActivo(null)}
+                  >
+                    {m.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <figure className="portada-mapa">
-          <MapaComarca activo={activo} onActivar={setActivo} />
-          <figcaption aria-live="polite">
-            {municipioActivo ? (
-              <>
-                <strong>{municipioActivo.nombre}.</strong> {municipioActivo.sena}
-              </>
-            ) : (
-              'Elige un municipio en el mapa para ver sus lugares, fiestas y leyendas.'
-            )}
-          </figcaption>
-        </figure>
+          <figure className="portada-mapa">
+            <MapaComarca activo={activo} onActivar={setActivo} />
+            <figcaption aria-live="polite">
+              {municipioActivo ? (
+                <>
+                  <strong>{municipioActivo.nombre}.</strong> {municipioActivo.sena}
+                </>
+              ) : (
+                'Elige un municipio en el mapa para ver sus lugares, fiestas y leyendas.'
+              )}
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="historia-comarca" aria-labelledby="titulo-historia">
-        <h2 id="titulo-historia">Una tierra de frontera</h2>
-        <p className="entradilla">
-          Pocas comarcas de Murcia acumulan tanta historia en tan poco espacio. Estos son los
-          momentos que explican lo que hoy se ve al recorrerla.
-        </p>
-        <ol className="cronologia">
-          {etapas.map((etapa) => (
-            <li key={etapa.epoca}>
-              <h3>{etapa.epoca}</h3>
-              <p>{etapa.texto}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="contenedor">
+          <h2 id="titulo-historia">Una tierra de frontera</h2>
+          <p className="entradilla">
+            Pocas comarcas de Murcia acumulan tanta historia en tan poco espacio. Estos son los
+            momentos que explican lo que hoy se ve al recorrerla.
+          </p>
+          <ol className="cronologia">
+            {etapas.map((etapa) => (
+              <li key={etapa.epoca}>
+                <h3>{etapa.epoca}</h3>
+                <p>{etapa.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
     </>
   );

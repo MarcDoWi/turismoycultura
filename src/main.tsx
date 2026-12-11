@@ -8,7 +8,12 @@ import { NoEncontrado } from './pages/NoEncontrado';
 import { SesionProvider } from './services/sesion';
 import './styles/global.css';
 
-createRoot(document.getElementById('root')!).render(
+const raiz = document.getElementById('root');
+if (!raiz) {
+  throw new Error('No se encuentra el elemento #root en index.html');
+}
+
+createRoot(raiz).render(
   <StrictMode>
     <SesionProvider>
       <BrowserRouter>

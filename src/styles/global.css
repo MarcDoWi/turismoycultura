@@ -1,34 +1,63 @@
 /*
- * Paleta tomada del paisaje del Noroeste: caliza de las sierras, pinar,
- * uva Monastrell de Bullas, agua del Segura y esparto.
+ * Estilos globales de la web.
+ *
+ * Índice:
+ *   1. Variables (colores, tipografía, medidas)
+ *   2. Base (etiquetas HTML sin clase)
+ *   3. Utilidades de accesibilidad
+ *   4. Botones y enlaces
+ *   5. Maquetación general (contenedor)
+ *   6. Cabecera fija y menú de municipios ........ components/Layout.tsx
+ *   7. Bandas con foto de fondo .................. Inicio.tsx y PaginaMunicipio.tsx
+ *   8. Portada ................................... pages/Inicio.tsx
+ *   9. Mapa SVG de la comarca .................... components/MapaComarca.tsx
+ *  10. Historia de la comarca (línea del tiempo) . pages/Inicio.tsx
+ *  11. Página de municipio ....................... pages/PaginaMunicipio.tsx
+ *  12. Mapa Leaflet y marcadores ................. components/MapaMunicipio.tsx
+ *  13. Página 404 ................................ pages/NoEncontrado.tsx
+ *  14. Pie y suscripción ......................... components/Layout.tsx
+ *  15. Diálogos y formularios .................... Dialogo.tsx y Formularios.tsx
+ *  16. Adaptación a pantallas pequeñas y movimiento reducido
  */
+
+/* =====================================================================
+   1. VARIABLES
+   Paleta tomada del paisaje del Noroeste: caliza de las sierras, pinar,
+   uva Monastrell de Bullas, agua del Segura y esparto.
+   ===================================================================== */
+
 :root {
-  --caliza: #e7eae1;
-  --caliza-oscura: #d6dbcc;
-  --pino: #1f3a2e;
-  --tinta: #1e2622;
-  --tinta-suave: #4a564f;
-  --monastrell: #7b2342;
-  --monastrell-oscuro: #5e1832;
-  --segura: #2f6b7a;
-  --esparto: #b89b4e;
-  --blanco: #fbfcf8;
+  --caliza: #e7eae1;          /* fondo general de la página */
+  --caliza-oscura: #d6dbcc;   /* líneas divisorias */
+  --pino: #1f3a2e;            /* títulos, cabecera y pie */
+  --tinta: #1e2622;           /* texto principal */
+  --tinta-suave: #4a564f;     /* texto secundario */
+  --monastrell: #7b2342;      /* color de acento: botones y enlaces */
+  --monastrell-oscuro: #5e1832; /* acento al pasar el ratón */
+  --segura: #2f6b7a;          /* foco del teclado y museos */
+  --esparto: #b89b4e;         /* detalles: puntos de la cronología, subrayados */
+  --blanco: #fbfcf8;          /* blanco roto para fondos claros y texto sobre oscuro */
 
-  --serif: 'Alegreya', Georgia, serif;
-  --sans: 'Alegreya Sans', system-ui, sans-serif;
+  --serif: 'Alegreya', Georgia, serif;          /* títulos y texto */
+  --sans: 'Alegreya Sans', system-ui, sans-serif; /* interfaz: menús, formularios */
 
-  /* Escala tipográfica 1.25 (tercera mayor) */
+  /* Escala tipográfica 1.25 (tercera mayor): de t-0 (texto) a t-5 (títulos grandes) */
   --t-0: 1rem;
   --t-1: 1.25rem;
   --t-2: 1.563rem;
   --t-3: 1.953rem;
   --t-4: 2.441rem;
-  --t-5: clamp(2.6rem, 5.4vw, 4.4rem);
+  --t-5: clamp(2.6rem, 5.4vw, 4.4rem); /* crece con el ancho de la pantalla */
 
-  --ancho: 72rem;
-  --medida: 38rem;
+  --ancho: 72rem;   /* ancho máximo del contenido */
+  --medida: 38rem;  /* ancho máximo de un párrafo, para que se lea cómodo */
 }
 
+/* =====================================================================
+   2. BASE
+   ===================================================================== */
+
+/* El ancho de las cajas incluye relleno y borde */
 *,
 *::before,
 *::after {
@@ -67,11 +96,17 @@ a:hover {
   color: var(--monastrell-oscuro);
 }
 
+/* Contorno visible al navegar con el teclado (Tab) */
 :focus-visible {
   outline: 3px solid var(--segura);
   outline-offset: 3px;
 }
 
+/* =====================================================================
+   3. UTILIDADES DE ACCESIBILIDAD
+   ===================================================================== */
+
+/* Oculta un texto a la vista pero lo deja para lectores de pantalla */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -81,6 +116,7 @@ a:hover {
   white-space: nowrap;
 }
 
+/* Enlace "Saltar al contenido": oculto hasta que se llega a él con Tab */
 .saltar {
   position: absolute;
   left: 1rem;
@@ -96,8 +132,11 @@ a:hover {
   top: 1rem;
 }
 
-/* ---------- Botones y controles ---------- */
+/* =====================================================================
+   4. BOTONES Y ENLACES
+   ===================================================================== */
 
+/* Botón principal (Enviar, Entrar, Suscribirme...). Sirve también en <a> */
 .boton {
   display: inline-block;
   padding: 0.65rem 1.3rem;
@@ -115,11 +154,13 @@ a:hover {
   color: var(--blanco);
 }
 
+/* Botón desactivado mientras se envía un formulario */
 .boton:disabled {
   opacity: 0.6;
   cursor: progress;
 }
 
+/* Botón con aspecto de enlace (p. ej. "Escríbenos" o "cuéntanosla") */
 .enlace {
   padding: 0;
   border: 0;
@@ -131,31 +172,90 @@ a:hover {
   cursor: pointer;
 }
 
-/* ---------- Cabecera ---------- */
+/* =====================================================================
+   5. MAQUETACIÓN GENERAL
+   ===================================================================== */
 
+/* Centra el contenido y limita su ancho; el fondo de la sección sigue a todo el ancho */
+.contenedor {
+  max-width: var(--ancho);
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+/* =====================================================================
+   6. CABECERA FIJA Y MENÚ DE MUNICIPIOS (components/Layout.tsx)
+   ===================================================================== */
+
+/* Cabecera completa: se queda pegada arriba al hacer scroll */
 .cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 1000; /* por encima de los mapas de Leaflet */
+  background: var(--pino);
+  color: var(--caliza);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.15);
+}
+
+/* Primera fila de la cabecera: nombre de la web a la izquierda, cuenta y contacto a la derecha */
+.cabecera-fila {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
   max-width: var(--ancho);
   margin: 0 auto;
-  padding: 1.25rem 1.5rem;
+  padding: 0.75rem 1.5rem 0.4rem;
 }
 
+/* Nombre de la web "Noroeste de Murcia"; enlaza a la portada */
 .marca {
   font-family: var(--serif);
   font-size: var(--t-2);
   font-weight: 800;
-  color: var(--pino);
+  color: var(--blanco);
   text-decoration: none;
 }
 
+.marca:hover {
+  color: var(--blanco);
+}
+
+/* "de Murcia", en cursiva y más fino */
 .marca span {
   font-weight: 400;
   font-style: italic;
 }
 
+/* Menú de secciones (Inicio y municipios). En móvil se desliza en horizontal */
+.menu ul {
+  display: flex;
+  gap: 0.25rem 1.75rem;
+  max-width: var(--ancho);
+  margin: 0 auto;
+  padding: 0.2rem 1.5rem 0.65rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Cada enlace del menú */
+.menu a {
+  display: block;
+  padding: 0.15rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--caliza);
+  font: italic 500 1.1rem / 1.3 var(--serif);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menu a:hover {
+  border-bottom-color: var(--esparto);
+  color: var(--blanco);
+}
+
+/* Enlaces de cuenta y contacto: Novedades, Contacto, Entrar */
 .nav {
   display: flex;
   align-items: baseline;
@@ -168,7 +268,7 @@ a:hover {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tinta);
+  color: var(--caliza);
   font: 500 var(--t-0) var(--sans);
   text-decoration: none;
   cursor: pointer;
@@ -176,37 +276,93 @@ a:hover {
 
 .nav a:hover,
 .nav button:hover {
-  color: var(--monastrell);
+  color: var(--esparto);
 }
 
+/* Botón "Entrar", con borde para destacarlo */
 .nav .nav-entrar {
-  padding: 0.4rem 0.9rem;
-  border: 1.5px solid var(--pino);
+  padding: 0.3rem 0.9rem;
+  border: 1.5px solid var(--caliza);
   border-radius: 3px;
 }
 
+/* "Hola, nombre" + botón "Salir" cuando hay sesión iniciada */
 .nav-usuario {
   display: inline-flex;
   gap: 0.75rem;
-  color: var(--tinta-suave);
 }
 
 .nav-usuario button {
   text-decoration: underline;
 }
 
-/* ---------- Portada ---------- */
+/* =====================================================================
+   7. BANDAS CON FOTO DE FONDO (portada y cabecera de cada municipio)
+   La foto llega en la variable --foto, que pone la función fondo()
+   de data/fotos.ts en el atributo style.
+   ===================================================================== */
 
-.portada {
+/* Sección con foto de fondo difuminada y texto blanco encima */
+.con-foto {
+  position: relative;
+  isolation: isolate; /* las capas ::before y ::after quedan detrás del contenido */
+  overflow: hidden;
+  background: var(--pino); /* se ve mientras carga la foto */
+  color: var(--blanco);
+}
+
+.con-foto::before,
+.con-foto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Capa 1: la foto, difuminada */
+.con-foto::before {
+  background: var(--foto) center / cover no-repeat;
+  filter: blur(4px) saturate(0.9);
+  transform: scale(1.06); /* evita el borde claro que deja el desenfoque */
+}
+
+/* Capa 2: velo verde pino, más denso a la izquierda (donde va el texto) */
+.con-foto::after {
+  background: linear-gradient(
+    100deg,
+    rgb(31 58 46 / 0.88) 0%,
+    rgb(31 58 46 / 0.7) 45%,
+    rgb(31 58 46 / 0.45) 100%
+  );
+}
+
+/* Textos y enlaces en blanco sobre la foto */
+.con-foto h1,
+.con-foto h2,
+.con-foto a {
+  color: var(--blanco);
+}
+
+.con-foto .entradilla {
+  color: rgb(251 252 248 / 0.88);
+}
+
+/* =====================================================================
+   8. PORTADA (pages/Inicio.tsx)
+   ===================================================================== */
+
+/* Contenido de la portada en dos columnas: texto a la izquierda, mapa a la derecha */
+.portada-interior {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 3rem;
   align-items: center;
   max-width: var(--ancho);
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  padding: 3.5rem 1.5rem 4rem;
 }
 
+/* Título "Cinco pueblos entre la sierra y el Segura" */
 .portada h1 {
   font-size: var(--t-5);
   font-weight: 800;
@@ -215,54 +371,61 @@ a:hover {
   margin-bottom: 1.5rem;
 }
 
+/* Párrafo de presentación bajo el título */
 .portada-intro {
   max-width: 30rem;
   font-size: var(--t-1);
-  color: var(--tinta-suave);
+  color: rgb(251 252 248 / 0.88);
 }
 
+/* Lista de los cinco municipios; se ilumina a la vez que el mapa */
 .lista-municipios {
   list-style: none;
   margin: 2rem 0 0;
   padding: 0;
-  border-top: 1px solid var(--caliza-oscura);
+  border-top: 1px solid rgb(231 234 225 / 0.3);
 }
 
 .lista-municipios a {
   display: block;
   padding: 0.55rem 0;
-  border-bottom: 1px solid var(--caliza-oscura);
-  color: var(--pino);
+  border-bottom: 1px solid rgb(231 234 225 / 0.3);
   font-size: var(--t-2);
   font-style: italic;
   text-decoration: none;
   transition: padding-left 0.2s ease, color 0.2s ease;
 }
 
-.lista-municipios a.activo,
-.lista-municipios a:hover {
+/* Municipio activo (ratón encima, en la lista o en el mapa): se desplaza y cambia de color */
+.portada .lista-municipios a.activo,
+.portada .lista-municipios a:hover {
   padding-left: 0.75rem;
-  color: var(--monastrell);
+  color: var(--esparto);
 }
 
+/* Contenedor del mapa de la comarca */
 .portada-mapa {
   margin: 0;
 }
 
+/* Texto bajo el mapa con la frase del municipio activo */
 .portada-mapa figcaption {
-  min-height: 3.4em;
+  min-height: 3.4em; /* reserva hueco para que la página no salte al cambiar el texto */
   margin-top: 0.75rem;
   font-family: var(--sans);
   font-size: var(--t-1);
-  color: var(--tinta-suave);
+  color: rgb(251 252 248 / 0.88);
 }
 
 .portada-mapa figcaption strong {
-  color: var(--pino);
+  color: var(--blanco);
 }
 
-/* ---------- Mapa SVG de la comarca ---------- */
+/* =====================================================================
+   9. MAPA SVG DE LA COMARCA (components/MapaComarca.tsx)
+   ===================================================================== */
 
+/* El SVG ocupa todo el ancho de su columna */
 .mapa-comarca {
   display: block;
   width: 100%;
@@ -270,6 +433,7 @@ a:hover {
   overflow: visible;
 }
 
+/* Cada municipio del mapa (polígono clicable) */
 .zona polygon {
   stroke: var(--caliza);
   stroke-width: 2.5;
@@ -278,18 +442,21 @@ a:hover {
   cursor: pointer;
 }
 
+/* Color de cada municipio. Deben ser lo bastante oscuros para que se lea el nombre en blanco */
 .zona-moratalla polygon { fill: #3e6b4f; }
 .zona-caravaca polygon { fill: #6f8a4b; }
 .zona-cehegin polygon { fill: #9da266; }
-.zona-calasparra polygon { fill: #c2c98d; }
+.zona-calasparra polygon { fill: #3f7a80; } /* azul verdoso del Segura */
 .zona-bullas polygon { fill: #8f5d72; }
 
+/* Municipio activo (ratón encima o elegido en la lista) */
 .zona.activa polygon {
   fill: var(--monastrell);
   stroke: var(--blanco);
   stroke-width: 4;
 }
 
+/* Foco con teclado: borde azul grueso en lugar del contorno rectangular */
 .zona:focus {
   outline: none;
 }
@@ -299,6 +466,7 @@ a:hover {
   stroke-width: 6;
 }
 
+/* Nombres de los municipios sobre el mapa */
 .etiquetas text {
   font-family: var(--serif);
   font-size: 22px;
@@ -307,36 +475,41 @@ a:hover {
   fill: var(--blanco);
   text-anchor: middle;
   dominant-baseline: middle;
-  pointer-events: none;
-  paint-order: stroke;
+  pointer-events: none; /* el clic pasa al polígono de debajo */
+  paint-order: stroke;  /* trazo oscuro detrás de las letras para que se lean mejor */
   stroke: rgb(31 58 46 / 0.35);
   stroke-width: 3px;
 }
 
+/* Nombre del municipio activo, en negrita */
 .etiquetas text.activa {
   font-weight: 800;
 }
 
-/* ---------- Historia de la comarca ---------- */
+/* =====================================================================
+   10. HISTORIA DE LA COMARCA (pages/Inicio.tsx)
+   ===================================================================== */
 
+/* Banda clara a todo el ancho bajo la portada */
 .historia-comarca {
-  max-width: var(--ancho);
-  margin: 0 auto;
-  padding: 4rem 1.5rem 5rem;
-  border-top: 1px solid var(--caliza-oscura);
+  padding: 4rem 0 5rem;
+  background: var(--blanco);
 }
 
+/* Título "Una tierra de frontera" */
 .historia-comarca h2 {
   font-size: var(--t-4);
   margin-bottom: 1rem;
 }
 
+/* Párrafo introductorio grande (portada, historia y cabecera de municipio) */
 .entradilla {
   max-width: var(--medida);
   font-size: var(--t-1);
   color: var(--tinta-suave);
 }
 
+/* Línea del tiempo: lista de etapas históricas */
 .cronologia {
   list-style: none;
   max-width: 46rem;
@@ -344,6 +517,7 @@ a:hover {
   padding: 0;
 }
 
+/* Cada etapa: época a la izquierda, texto a la derecha */
 .cronologia li {
   position: relative;
   display: grid;
@@ -352,7 +526,7 @@ a:hover {
   padding: 0 0 2.25rem;
 }
 
-/* Línea del tiempo entre las etapas */
+/* Línea vertical que une las etapas */
 .cronologia li::before {
   content: '';
   position: absolute;
@@ -363,6 +537,7 @@ a:hover {
   background: var(--caliza-oscura);
 }
 
+/* Punto de cada etapa sobre la línea */
 .cronologia li::after {
   content: '';
   position: absolute;
@@ -374,10 +549,12 @@ a:hover {
   background: var(--esparto);
 }
 
+/* La última etapa no lleva línea hacia abajo */
 .cronologia li:last-child::before {
   display: none;
 }
 
+/* Nombre de la época ("Prehistoria", "Al-Ándalus"...) */
 .cronologia h3 {
   font-size: var(--t-1);
   font-style: italic;
@@ -385,24 +562,33 @@ a:hover {
   text-align: right;
 }
 
+/* Texto de cada etapa */
 .cronologia p {
   margin: 0;
   padding-left: 1rem;
 }
 
-/* ---------- Página de municipio ---------- */
+/* =====================================================================
+   11. PÁGINA DE MUNICIPIO (pages/PaginaMunicipio.tsx)
+   ===================================================================== */
 
+/* Página completa del municipio */
 .municipio {
-  max-width: var(--ancho);
-  margin: 0 auto;
-  padding: 1rem 1.5rem 4rem;
+  padding-bottom: 4rem;
 }
 
+/* Cabecera con foto: enlace de volver, nombre y presentación */
+.municipio-cabecera {
+  padding: 3rem 0 3.5rem;
+}
+
+/* Enlace "Volver al mapa de la comarca" */
 .volver {
   font-family: var(--sans);
   font-size: var(--t-0);
 }
 
+/* Nombre del municipio */
 .municipio-cabecera h1 {
   margin: 0.75rem 0 1rem;
   font-size: var(--t-5);
@@ -410,6 +596,7 @@ a:hover {
   line-height: 1.02;
 }
 
+/* Zona del mapa Leaflet (izquierda) y la lista de lugares (derecha) */
 .municipio-mapa {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
@@ -417,12 +604,7 @@ a:hover {
   margin: 2.5rem 0 4rem;
 }
 
-.mapa-municipio {
-  height: 30rem;
-  border-radius: 4px;
-  z-index: 0;
-}
-
+/* Lista de lugares que visitar, al lado del mapa */
 .lugares {
   list-style: none;
   margin: 0;
@@ -431,6 +613,7 @@ a:hover {
   font-family: var(--sans);
 }
 
+/* Cada lugar es un botón: al pulsarlo, el mapa vuela hasta él */
 .lugares button {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -446,22 +629,26 @@ a:hover {
   cursor: pointer;
 }
 
+/* Lugar con el ratón encima o seleccionado */
 .lugares button:hover,
 .lugares button[aria-pressed='true'] {
   background: var(--blanco);
 }
 
+/* Nombre del lugar */
 .lugar-nombre {
   font-weight: 700;
   line-height: 1.3;
 }
 
+/* Categoría del lugar (Patrimonio, Naturaleza...), bajo el nombre */
 .lugar-categoria {
   grid-column: 2;
   font-size: 0.95rem;
   color: var(--tinta-suave);
 }
 
+/* Punto de color de la categoría, a la izquierda de cada lugar */
 .punto {
   grid-row: span 2;
   width: 0.8rem;
@@ -470,59 +657,14 @@ a:hover {
   border-radius: 50%;
 }
 
-/* Color por categoría: compartido por la lista y los marcadores del mapa */
-.punto-patrimonio, .marcador-patrimonio span { background: var(--pino); }
-.punto-religioso, .marcador-religioso span { background: var(--monastrell); }
-.punto-naturaleza, .marcador-naturaleza span { background: #4f8a5b; }
-.punto-museo, .marcador-museo span { background: var(--segura); }
-.punto-arqueologia, .marcador-arqueologia span { background: #9a6b2f; }
-.punto-gastronomia, .marcador-gastronomia span { background: var(--esparto); }
-
-.marcador {
-  background: none;
-  border: 0;
-}
-
-.marcador span {
-  display: block;
-  width: 26px;
-  height: 26px;
-  border: 3px solid var(--blanco);
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  box-shadow: 0 1px 3px rgb(30 38 34 / 0.45);
-}
-
-.leaflet-container {
-  font-family: var(--sans);
-}
-
-.leaflet-popup-content {
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-
-.popup-titulo {
-  display: block;
-  font-family: var(--serif);
-  font-size: 1.15rem;
-  color: var(--pino);
-}
-
-.popup-categoria {
-  color: var(--tinta-suave);
-}
-
-.leaflet-popup-content p {
-  margin: 0.5em 0 0;
-}
-
+/* Secciones de texto (historia, fiestas, leyendas, sabores) en dos columnas */
 .municipio-cuerpo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3rem 4rem;
 }
 
+/* Títulos de esas secciones */
 .municipio-cuerpo h2 {
   margin-bottom: 1rem;
   font-size: var(--t-3);
@@ -532,6 +674,7 @@ a:hover {
   max-width: var(--medida);
 }
 
+/* Lista de fiestas: nombre y fecha arriba, descripción debajo */
 .fiestas {
   margin: 0;
 }
@@ -541,6 +684,7 @@ a:hover {
   border-top: 1px solid var(--caliza-oscura);
 }
 
+/* Nombre de la fiesta, con la fecha alineada a la derecha */
 .fiestas dt {
   display: flex;
   flex-wrap: wrap;
@@ -550,22 +694,26 @@ a:hover {
   color: var(--pino);
 }
 
+/* Fecha de la fiesta ("Del 1 al 5 de mayo") */
 .fiesta-cuando {
   font-family: var(--sans);
   font-weight: 500;
   color: var(--monastrell);
 }
 
+/* Descripción de la fiesta */
 .fiestas dd {
   margin: 0.25rem 0 0;
 }
 
+/* Cada leyenda, como cita con línea a la izquierda */
 .leyendas blockquote {
   margin: 0 0 1.5rem;
   padding-left: 1.25rem;
   border-left: 3px solid var(--esparto);
 }
 
+/* Título de la leyenda */
 .leyendas h3 {
   margin-bottom: 0.4rem;
   font-size: var(--t-1);
@@ -576,15 +724,18 @@ a:hover {
   margin: 0;
 }
 
+/* Mensaje cuando una sección no tiene contenido todavía */
 .vacio {
   color: var(--tinta-suave);
 }
 
+/* Lista de gastronomía */
 .sabores {
   margin: 0;
   padding-left: 1.2rem;
 }
 
+/* "Sigue por la comarca": enlaces al resto de municipios, al final de la página */
 .otros-municipios {
   margin-top: 5rem;
   padding-top: 2rem;
@@ -596,6 +747,7 @@ a:hover {
   font-size: var(--t-2);
 }
 
+/* Rejilla que se adapta al ancho: tantas columnas como quepan */
 .otros-municipios ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -610,6 +762,7 @@ a:hover {
   text-decoration: none;
 }
 
+/* Nombre del otro municipio */
 .otro-nombre {
   display: block;
   font-size: var(--t-1);
@@ -617,11 +770,81 @@ a:hover {
   font-style: italic;
 }
 
+/* Frase descriptiva del otro municipio */
 .otro-sena {
   color: var(--tinta-suave);
   font-size: 1rem;
 }
 
+/* =====================================================================
+   12. MAPA LEAFLET Y MARCADORES (components/MapaMunicipio.tsx)
+   ===================================================================== */
+
+/* Caja del mapa interactivo del municipio */
+.mapa-municipio {
+  height: 30rem;
+  border-radius: 4px;
+  z-index: 0; /* evita que las capas de Leaflet tapen la cabecera fija */
+}
+
+/* Color por categoría: compartido por los puntos de la lista y los marcadores del mapa */
+.punto-patrimonio, .marcador-patrimonio span { background: var(--pino); }
+.punto-religioso, .marcador-religioso span { background: var(--monastrell); }
+.punto-naturaleza, .marcador-naturaleza span { background: #4f8a5b; }
+.punto-museo, .marcador-museo span { background: var(--segura); }
+.punto-arqueologia, .marcador-arqueologia span { background: #9a6b2f; }
+.punto-gastronomia, .marcador-gastronomia span { background: var(--esparto); }
+
+/* Contenedor del marcador que crea Leaflet: sin fondo ni borde propios */
+.marcador {
+  background: none;
+  border: 0;
+}
+
+/* Forma del marcador: gota con borde blanco, girada para que la punta mire abajo */
+.marcador span {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--blanco);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 1px 3px rgb(30 38 34 / 0.45);
+}
+
+/* Tipografía de los controles de Leaflet (zoom, atribución) */
+.leaflet-container {
+  font-family: var(--sans);
+}
+
+/* Ventana que se abre al pulsar un marcador */
+.leaflet-popup-content {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.leaflet-popup-content p {
+  margin: 0.5em 0 0;
+}
+
+/* Nombre del lugar en la ventana del marcador */
+.popup-titulo {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  color: var(--pino);
+}
+
+/* Categoría del lugar en la ventana del marcador */
+.popup-categoria {
+  color: var(--tinta-suave);
+}
+
+/* =====================================================================
+   13. PÁGINA 404 (pages/NoEncontrado.tsx)
+   ===================================================================== */
+
+/* Mensaje "Esta página no existe" */
 .no-encontrado {
   max-width: var(--medida);
   margin: 4rem auto;
@@ -633,13 +856,17 @@ a:hover {
   font-size: var(--t-4);
 }
 
-/* ---------- Pie y suscripción ---------- */
+/* =====================================================================
+   14. PIE Y SUSCRIPCIÓN (components/Layout.tsx)
+   ===================================================================== */
 
+/* Pie de página verde oscuro */
 .pie {
   background: var(--pino);
   color: var(--caliza);
 }
 
+/* Bloque "Novedades del Noroeste" con el formulario de suscripción */
 .pie-suscripcion {
   max-width: var(--ancho);
   margin: 0 auto;
@@ -652,6 +879,7 @@ a:hover {
   color: var(--blanco);
 }
 
+/* Campo de correo y botón "Suscribirme" en una fila (se parten en móvil) */
 .form-suscripcion {
   display: flex;
   flex-wrap: wrap;
@@ -668,10 +896,12 @@ a:hover {
   font: var(--t-0) var(--sans);
 }
 
+/* Mensaje de resultado, en su propia línea bajo el formulario */
 .form-suscripcion .aviso {
   flex-basis: 100%;
 }
 
+/* Colores claros de los avisos para que se lean sobre el fondo oscuro del pie */
 .pie .aviso-ok {
   color: #cfe3c4;
 }
@@ -680,6 +910,7 @@ a:hover {
   color: #f3c1cf;
 }
 
+/* Franja final: copyright, "Escríbenos" y crédito de la foto */
 .pie-legal {
   max-width: var(--ancho);
   margin: 0 auto;
@@ -689,12 +920,26 @@ a:hover {
   font-size: 0.95rem;
 }
 
-.pie .enlace {
+.pie-legal p {
+  margin: 0 0 0.4rem;
+}
+
+.pie .enlace,
+.credito a {
   color: var(--caliza);
 }
 
-/* ---------- Diálogos y formularios ---------- */
+/* Autoría y licencia de la foto de la página (obligatorio por la licencia) */
+.credito {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
 
+/* =====================================================================
+   15. DIÁLOGOS Y FORMULARIOS (components/Dialogo.tsx y Formularios.tsx)
+   ===================================================================== */
+
+/* Ventana modal (Entrar / Contacto) */
 .dialogo {
   width: min(28rem, calc(100% - 2rem));
   padding: 0;
@@ -705,10 +950,12 @@ a:hover {
   box-shadow: 0 20px 50px rgb(31 58 46 / 0.35);
 }
 
+/* Fondo oscuro detrás de la ventana modal */
 .dialogo::backdrop {
   background: rgb(31 58 46 / 0.55);
 }
 
+/* Pequeña animación al abrir la ventana */
 .dialogo[open] {
   animation: aparecer 0.2s ease-out;
 }
@@ -718,10 +965,12 @@ a:hover {
   to { opacity: 1; transform: none; }
 }
 
+/* Relleno interior de la ventana */
 .dialogo-contenido {
   padding: 1.5rem;
 }
 
+/* Título de la ventana y botón de cerrar en la misma fila */
 .dialogo-cabecera {
   display: flex;
   justify-content: space-between;
@@ -733,6 +982,7 @@ a:hover {
   font-size: var(--t-2);
 }
 
+/* Botón × para cerrar la ventana */
 .boton-cerrar {
   width: 2.25rem;
   height: 2.25rem;
@@ -744,12 +994,14 @@ a:hover {
   cursor: pointer;
 }
 
+/* Formulario de acceso o contacto: campos uno debajo de otro */
 .form {
   display: grid;
   gap: 1rem;
   font-family: var(--sans);
 }
 
+/* Etiqueta con su campo debajo */
 .form label {
   display: grid;
   gap: 0.3rem;
@@ -765,17 +1017,20 @@ a:hover {
   font: var(--t-0) var(--sans);
 }
 
+/* Texto explicativo al principio del formulario de contacto */
 .form-intro {
   margin: 0;
   color: var(--tinta-suave);
 }
 
+/* Pista bajo un campo ("Al menos 8 caracteres") */
 .ayuda {
   font-weight: 400;
   font-size: 0.9rem;
   color: var(--tinta-suave);
 }
 
+/* Pestañas "Ya tengo cuenta" / "Crear cuenta" */
 .selector {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -793,41 +1048,50 @@ a:hover {
   cursor: pointer;
 }
 
+/* Pestaña seleccionada */
 .selector button[aria-selected='true'] {
   background: var(--pino);
   color: var(--blanco);
 }
 
+/* Mensaje tras enviar un formulario */
 .aviso {
   margin: 0;
   font-family: var(--sans);
 }
 
+/* Mensaje de éxito ("Mensaje enviado") */
 .aviso-ok {
   color: #2d6a3e;
 }
 
+/* Mensaje de error ("El correo o la contraseña no coinciden") */
 .aviso-error {
   color: var(--monastrell);
 }
 
-/* ---------- Adaptación a pantallas pequeñas ---------- */
+/* =====================================================================
+   16. ADAPTACIÓN A PANTALLAS PEQUEÑAS Y MOVIMIENTO REDUCIDO
+   ===================================================================== */
 
+/* Tablets y móviles: todo en una sola columna */
 @media (max-width: 860px) {
-  .portada,
+  .portada-interior,
   .municipio-mapa,
   .municipio-cuerpo {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .portada {
+  .portada-interior {
     gap: 2rem;
+    padding-top: 2rem;
   }
 
   .mapa-municipio {
     height: 22rem;
   }
 
+  /* Línea del tiempo: la línea pasa al borde izquierdo y la época encima del texto */
   .cronologia li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
@@ -851,17 +1115,23 @@ a:hover {
   }
 }
 
+/* Móviles: cabecera más compacta */
 @media (max-width: 520px) {
-  .cabecera {
-    flex-direction: column;
-    gap: 0.5rem;
+  .marca {
+    font-size: var(--t-1);
   }
 
   .nav {
-    gap: 1rem;
+    gap: 0.9rem;
+  }
+
+  /* "Novedades" se oculta: la suscripción ya está en el pie */
+  .nav a[href='#suscripcion'] {
+    display: none;
   }
 }
 
+/* Quien tenga activado "reducir movimiento" en su sistema no ve animaciones */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
