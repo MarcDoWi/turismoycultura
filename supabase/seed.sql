@@ -57,13 +57,13 @@ on conflict (nombre) do update set
 -- Monumentos y lugares del mapa
 create temporary table _monumentos (slug text, nombre text, categoria text, latitud double precision, longitud double precision, descripcion text) on commit drop;
 insert into _monumentos values
-  ('caravaca', 'Basílica-Santuario de la Vera Cruz', 'religioso', 38.1063, -1.8626,
+  ('caravaca', 'Castillo y Basílica-Santuario de Caravaca de la Cruz', 'religioso', 38.1063, -1.8626,
    'Templo barroco dentro del recinto amurallado del castillo. Guarda la reliquia de la Vera Cruz y un museo de arte sacro.'),
   ('caravaca', 'Murallas del castillo', 'patrimonio', 38.1068, -1.8633,
    'Recinto fortificado con torreones desde el que se ve toda la vega y la sierra.'),
   ('caravaca', 'Templete del Bañadero', 'religioso', 38.1029, -1.8676,
    'Pequeño templo junto al agua donde se celebra el Baño de la Cruz cada 3 de mayo.'),
-  ('caravaca', 'Iglesia de El Salvador', 'patrimonio', 38.1046, -1.8603,
+  ('caravaca', 'Parroquia del Salvador', 'patrimonio', 38.1046, -1.8603,
    'Iglesia renacentista del siglo XVI en el centro histórico.'),
   ('caravaca', 'Museo de los Caballos del Vino', 'museo', 38.1041, -1.8619,
    'Mantos bordados, enjaezamientos y la historia de la fiesta del 2 de mayo.'),
