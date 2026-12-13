@@ -198,6 +198,12 @@ export function Privacidad() {
           propios datos, y los mensajes y suscripciones que se envían desde la web no se pueden
           leer desde ella: solo los consulta el responsable.
         </p>
+        <p>
+          Para frenar el envío masivo de mensajes o suscripciones (spam), al usar esos formularios
+          guardamos durante 24 horas una huella cifrada (hash) de la dirección IP desde la que
+          escribes, sin ningún otro dato, y después se borra sola. Se hace por nuestro interés
+          legítimo en proteger la web (art. 6.1.f RGPD).
+        </p>
       </Seccion>
 
       <Seccion id="cambios" titulo="9. Cambios en esta política">

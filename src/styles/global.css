@@ -18,6 +18,8 @@
  *  13b. Política de privacidad .................. pages/Privacidad.tsx
  *  14. Pie y suscripción ......................... components/Layout.tsx
  *  15. Diálogos y formularios .................... Dialogo.tsx y Formularios.tsx
+ *  15b. Nueva contraseña ........................ pages/Restablecer.tsx
+ *  15c. Panel de administración ................. pages/Admin.tsx y components/admin/
  *  16. Adaptación a pantallas pequeñas y movimiento reducido
  */
 
@@ -285,6 +287,15 @@ a:hover {
   padding: 0.3rem 0.9rem;
   border: 1.5px solid var(--caliza);
   border-radius: 3px;
+}
+
+/* "Administrar": solo lo ven los administradores. Subrayado en esparto */
+.nav .nav-admin {
+  border-bottom: 2px solid var(--esparto);
+}
+
+.nav .nav-admin[aria-current='page'] {
+  color: var(--esparto);
 }
 
 /* "Hola, nombre" + botón "Salir" cuando hay sesión iniciada */
@@ -1209,6 +1220,430 @@ a:hover {
 /* Mensaje de error ("El correo o la contraseña no coinciden") */
 .aviso-error {
   color: var(--monastrell);
+}
+
+/* Enlaces «¿Has olvidado tu contraseña?» y «Volver a entrar» */
+.form .form-olvido {
+  justify-self: start;
+  font-size: 0.95rem;
+}
+
+/* Ventana más ancha para los formularios con mapa del panel */
+.dialogo.dialogo-amplio {
+  width: min(52rem, calc(100% - 2rem));
+}
+
+/* =====================================================================
+   15b. NUEVA CONTRASEÑA (pages/Restablecer.tsx)
+   ===================================================================== */
+
+.restablecer {
+  max-width: calc(var(--medida) - 8rem);
+  margin-block: 4rem;
+}
+
+.restablecer h1 {
+  margin-bottom: 1.25rem;
+  font-size: var(--t-4);
+}
+
+.restablecer .aviso + .boton {
+  margin-top: 1.25rem;
+}
+
+/* =====================================================================
+   15c. PANEL DE ADMINISTRACIÓN (pages/Admin.tsx y components/admin/)
+   Usa la misma paleta que la web: cabecera en pino, tarjetas en blanco
+   roto sobre caliza y el acento monastrell en las acciones.
+   ===================================================================== */
+
+.admin {
+  padding-bottom: 4rem;
+}
+
+/* Banda verde con el título y las pestañas */
+.admin-cabecera {
+  padding-top: 2.5rem;
+  background: var(--pino);
+  color: var(--caliza);
+}
+
+.admin-cabecera h1 {
+  font-size: var(--t-4);
+  color: var(--blanco);
+}
+
+.admin-cabecera p {
+  margin: 0.25rem 0 1.5rem;
+  font-family: var(--sans);
+  opacity: 0.85;
+}
+
+/* Pestañas Contenido / Mensajes / Usuarios, pegadas al borde de la banda */
+.admin-pestanas {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+
+.admin-pestanas button {
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  color: var(--caliza);
+  font: 500 var(--t-1) var(--serif);
+  font-style: italic;
+  cursor: pointer;
+}
+
+.admin-pestanas button:hover {
+  color: var(--esparto);
+}
+
+.admin-pestanas button[aria-selected='true'] {
+  background: var(--caliza);
+  color: var(--pino);
+  font-weight: 700;
+}
+
+.admin-cuerpo {
+  padding-top: 2rem;
+}
+
+/* Municipio que se edita: fila de botones tipo píldora */
+.admin-municipios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.admin-municipios button {
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--pino);
+  border-radius: 999px;
+  background: none;
+  color: var(--pino);
+  font: 500 var(--t-0) var(--sans);
+  cursor: pointer;
+}
+
+.admin-municipios button:hover {
+  background: rgb(31 58 46 / 0.08);
+}
+
+.admin-municipios button[aria-pressed='true'] {
+  background: var(--pino);
+  color: var(--blanco);
+}
+
+.admin-panel {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Título del panel con un enlace o filtro a la derecha */
+.admin-panel-cabecera,
+.admin-tarjeta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.admin-panel-cabecera h2 {
+  font-size: var(--t-3);
+}
+
+.admin-panel-cabecera a {
+  font-family: var(--sans);
+}
+
+/* Contador junto a un título: «Lugares 6», «2 sin leer de 5» */
+.admin-cuenta {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: var(--caliza-oscura);
+  color: var(--tinta-suave);
+  font: 500 0.85rem var(--sans);
+  font-style: normal;
+  vertical-align: middle;
+}
+
+/* Tarjeta blanca: cada lista, formulario o mensaje */
+.admin-tarjeta {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--caliza-oscura);
+  border-radius: 4px;
+  background: var(--blanco);
+}
+
+.admin-tarjeta h3 {
+  margin: 0;
+  font-size: var(--t-2);
+}
+
+.admin-tarjeta > .ayuda {
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--sans);
+}
+
+/* Las tres listas (lugares, fiestas, leyendas) lado a lado si caben */
+.admin-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Lista de elementos editables: punto de color, nombre y acciones */
+.admin-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--sans);
+}
+
+.admin-lista li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--caliza-oscura);
+}
+
+/* El color lo pone la clase punto-<categoría>; sin categoría queda solo el contorno */
+.admin-lista .punto {
+  flex-shrink: 0;
+  margin-top: 0.45rem;
+  box-shadow: inset 0 0 0 1px var(--caliza-oscura);
+}
+
+.admin-lista-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-lista-titulo {
+  font-weight: 700;
+  color: var(--pino);
+}
+
+.admin-lista-detalle {
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+}
+
+.admin-lista-alerta {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #9a6b2f;
+}
+
+/* Editar / Borrar, en línea y sin romperse */
+.admin-lista-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.enlace.enlace-peligro {
+  color: #a3332f;
+}
+
+/* Botones secundarios del panel */
+.boton.boton-pequeno {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.95rem;
+}
+
+.boton.boton-secundario {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--pino);
+  color: var(--pino);
+}
+
+.boton.boton-secundario:hover {
+  background: rgb(31 58 46 / 0.08);
+  color: var(--pino);
+}
+
+.boton.boton-peligro {
+  background: #a3332f;
+}
+
+.boton.boton-peligro:hover {
+  background: #7f2522;
+}
+
+/* Cancelar + Guardar al pie de los formularios, a la derecha */
+.admin-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.admin-textos h3 {
+  margin-bottom: 0.25rem;
+}
+
+/* Formulario de lugar: datos a la izquierda, mapa a la derecha */
+.admin-form-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.5rem;
+}
+
+.admin-etiqueta {
+  font-weight: 500;
+}
+
+.admin-mapa {
+  height: 19rem;
+  border: 1px solid #b9c0b1;
+  border-radius: 3px;
+  cursor: crosshair;
+}
+
+/* Título y orden de una leyenda: el orden, estrecho */
+.form-fila.admin-fila-orden {
+  grid-template-columns: 1fr 6rem;
+}
+
+/* Etiquetas pequeñas: «Nuevo», «Con cuenta», «Tú» */
+.etiqueta {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 3px;
+  background: var(--monastrell);
+  color: var(--blanco);
+  font: 700 0.75rem / 1.5 var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.etiqueta.etiqueta-suave {
+  margin-left: 0.4rem;
+  background: var(--caliza-oscura);
+  color: var(--tinta-suave);
+}
+
+/* Mensajes de contacto */
+.admin-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--sans);
+}
+
+.admin-filtro input {
+  accent-color: var(--pino);
+}
+
+.admin-mensajes {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Los mensajes sin leer llevan una franja monastrell a la izquierda */
+.admin-mensajes li:not(.leido) .admin-tarjeta {
+  border-left: 4px solid var(--monastrell);
+}
+
+.admin-mensajes li.leido .admin-tarjeta {
+  opacity: 0.8;
+}
+
+.admin-mensaje-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--sans);
+}
+
+.admin-mensaje-email {
+  font-weight: 700;
+}
+
+.admin-mensaje-cabecera time {
+  margin-left: auto;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+/* El texto conserva los saltos de línea de quien escribió */
+.admin-mensaje-texto {
+  margin: 0.75rem 0 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Usuarios */
+.admin-borrar-cuenta {
+  border-left: 4px solid #a3332f;
+}
+
+.admin-borrar-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-borrar-fila label {
+  flex: 1 1 16rem;
+}
+
+.admin-buscar input {
+  width: min(20rem, 100%);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #b9c0b1;
+  border-radius: 3px;
+  background: var(--blanco);
+  font: var(--t-0) var(--sans);
+}
+
+.admin-tabla {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.admin-tabla table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+.admin-tabla th,
+.admin-tabla td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--caliza-oscura);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-tabla thead th {
+  border-bottom: 2px solid var(--pino);
+  color: var(--pino);
+}
+
+.admin-tabla tbody th {
+  font-weight: 700;
+  color: var(--pino);
 }
 
 /* =====================================================================

@@ -4,7 +4,7 @@
  * web y se comparten con un contexto: navegar entre municipios no vuelve a
  * pedir nada al servidor.
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { CategoriaLugar, Lugar, Municipio } from '../types';
 import { supabase } from './supabase';
 
@@ -106,8 +106,16 @@ async function cargarMunicipios(): Promise<Municipio[]> {
 
 const ContenidoContext = createContext<EstadoContenido>({ estado: 'cargando' });
 
+/** Vuelve a pedir el contenido, p. ej. después de editarlo en el panel de administración. */
+const RecargarContext = createContext<() => void>(() => {});
+export const useRecargarContenido = () => useContext(RecargarContext);
+
 export function ContenidoProvider({ children }: { children: ReactNode }) {
   const [contenido, setContenido] = useState<EstadoContenido>({ estado: 'cargando' });
+  // Cada recarga sube este número, y eso vuelve a lanzar el efecto de abajo.
+  // Mientras llega lo nuevo se sigue viendo lo anterior.
+  const [version, setVersion] = useState(0);
+  const recargar = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     let vigente = true; // evita actualizar el estado si el componente ya se desmontó
@@ -123,9 +131,13 @@ export function ContenidoProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [version]);
 
-  return <ContenidoContext.Provider value={contenido}>{children}</ContenidoContext.Provider>;
+  return (
+    <RecargarContext.Provider value={recargar}>
+      <ContenidoContext.Provider value={contenido}>{children}</ContenidoContext.Provider>
+    </RecargarContext.Provider>
+  );
 }
 
 export const useContenido = () => useContext(ContenidoContext);

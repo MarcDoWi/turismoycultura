@@ -5,10 +5,12 @@ interface Props {
   titulo: string;
   onCerrar: () => void;
   children: ReactNode;
+  /** Ventana más ancha, para formularios con mapa (panel de administración). */
+  amplio?: boolean;
 }
 
 /** Ventana modal basada en <dialog>: gestiona foco, Escape y fondo de forma nativa. */
-export function Dialogo({ abierto, titulo, onCerrar, children }: Props) {
+export function Dialogo({ abierto, titulo, onCerrar, children, amplio = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export function Dialogo({ abierto, titulo, onCerrar, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className="dialogo"
+      className={amplio ? 'dialogo dialogo-amplio' : 'dialogo'}
       aria-label={titulo}
       onClose={onCerrar}
       onClick={(e) => {

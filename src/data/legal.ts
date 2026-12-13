@@ -15,4 +15,4 @@ export const responsable = {
 };
 
 /** Cámbiala cada vez que modifiques el texto de la política. */
-export const ULTIMA_ACTUALIZACION = '12 de diciembre de 2026';
+export const ULTIMA_ACTUALIZACION = '13 de diciembre de 2026';

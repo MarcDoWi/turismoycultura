@@ -19,7 +19,7 @@ const aniosCopyright = anioActual > ANIO_INICIO ? `${ANIO_INICIO}–${anioActual
 
 export function Layout() {
   const [dialogo, setDialogo] = useState<DialogoAbierto>(null);
-  const { usuario, cerrar } = useSesion();
+  const { usuario, esAdmin, cerrar } = useSesion();
   const { pathname } = useLocation();
   const secciones = [
     { ruta: '/', nombre: 'Inicio' },
@@ -41,6 +41,11 @@ export function Layout() {
           <nav className="nav" aria-label="Cuenta y contacto">
             <a href="#suscripcion">Novedades</a>
             <button type="button" onClick={() => setDialogo('contacto')}>Contacto</button>
+            {esAdmin && (
+              <Link to="/admin" className="nav-admin" aria-current={pathname === '/admin' ? 'page' : undefined}>
+                Administrar
+              </Link>
+            )}
             {usuario ? (
               <span className="nav-usuario">
                 Hola, {usuario.nombre}

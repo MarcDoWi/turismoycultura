@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { entrar, enviarMensaje, registrar, suscribir } from '../services/api';
+import { entrar, enviarMensaje, pedirRecuperacion, registrar, suscribir } from '../services/api';
 import { useMunicipios } from '../services/contenido';
 
 type Estado =
@@ -29,9 +29,13 @@ function campo(datos: FormData, nombre: string): string {
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se ha podido completar. Inténtalo otra vez.');
 
 export function FormAcceso({ onHecho }: { onHecho: () => void }) {
-  const [modo, setModo] = useState<'entrar' | 'registro'>('entrar');
+  const [modo, setModo] = useState<'entrar' | 'registro' | 'recuperar'>('entrar');
   const [estado, setEstado] = useState<Estado>({ tipo: 'inactivo' });
   const municipios = useMunicipios();
+  const cambiarModo = (nuevo: typeof modo) => {
+    setModo(nuevo);
+    setEstado({ tipo: 'inactivo' });
+  };
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +43,14 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
     setEstado({ tipo: 'enviando' });
     try {
       const email = campo(datos, 'email');
+      if (modo === 'recuperar') {
+        await pedirRecuperacion(email);
+        setEstado({
+          tipo: 'hecho',
+          texto: `Si hay una cuenta con ${email}, te hemos enviado un enlace para elegir una contraseña nueva. Mira también en la carpeta de spam.`,
+        });
+        return;
+      }
       const contrasena = campo(datos, 'contrasena');
       if (modo === 'entrar') {
         await entrar(email, contrasena);
@@ -81,7 +93,7 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
           type="button"
           role="tab"
           aria-selected={modo === 'entrar'}
-          onClick={() => { setModo('entrar'); setEstado({ tipo: 'inactivo' }); }}
+          onClick={() => cambiarModo('entrar')}
         >
           Ya tengo cuenta
         </button>
@@ -89,11 +101,17 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
           type="button"
           role="tab"
           aria-selected={modo === 'registro'}
-          onClick={() => { setModo('registro'); setEstado({ tipo: 'inactivo' }); }}
+          onClick={() => cambiarModo('registro')}
         >
           Crear cuenta
         </button>
       </div>
+
+      {modo === 'recuperar' && (
+        <p className="form-intro">
+          Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.
+        </p>
+      )}
 
       {modo === 'registro' && (
         <div className="form-fila">
@@ -129,17 +147,24 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
           </label>
         </>
       )}
-      <label>
-        Contraseña
-        <input
-          name="contrasena"
-          type="password"
-          minLength={8}
-          autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
-          required
-        />
-        {modo === 'registro' && <span className="ayuda">Al menos 8 caracteres.</span>}
-      </label>
+      {modo !== 'recuperar' && (
+        <label>
+          Contraseña
+          <input
+            name="contrasena"
+            type="password"
+            minLength={8}
+            autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
+            required
+          />
+          {modo === 'registro' && <span className="ayuda">Al menos 8 caracteres.</span>}
+        </label>
+      )}
+      {modo === 'entrar' && (
+        <button type="button" className="enlace form-olvido" onClick={() => cambiarModo('recuperar')}>
+          ¿Has olvidado tu contraseña?
+        </button>
+      )}
       {modo === 'registro' && (
         <>
           <label>
@@ -169,8 +194,13 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
 
       <Aviso estado={estado} />
       <button type="submit" className="boton" disabled={estado.tipo === 'enviando'}>
-        {modo === 'entrar' ? 'Entrar' : 'Crear cuenta'}
+        {modo === 'entrar' ? 'Entrar' : modo === 'registro' ? 'Crear cuenta' : 'Enviar enlace'}
       </button>
+      {modo === 'recuperar' && (
+        <button type="button" className="enlace form-olvido" onClick={() => cambiarModo('entrar')}>
+          Volver a entrar con mi contraseña
+        </button>
+      )}
     </form>
   );
 }

@@ -7,6 +7,7 @@ import type { AuthError, User } from '@supabase/supabase-js';
 import { cliente } from './supabase';
 
 export interface Usuario {
+  id: string;
   nombre: string;
   email: string;
 }
@@ -19,6 +20,7 @@ export function usuarioDe(user: User | null | undefined): Usuario | null {
   const email = user.email ?? '';
   const nombre = user.user_metadata?.nombre;
   return {
+    id: user.id,
     nombre: typeof nombre === 'string' && nombre ? nombre : (email.split('@')[0] ?? email),
     email,
   };
@@ -38,6 +40,12 @@ function errorDeAuth(error: AuthError): Error {
   }
   if (error.status === 429 || m.includes('rate limit')) {
     return new Error('Demasiados intentos. Espera unos minutos y vuelve a probar.');
+  }
+  if (m.includes('different from the old password')) {
+    return new Error('La nueva contraseña tiene que ser distinta de la anterior.');
+  }
+  if (m.includes('auth session missing')) {
+    return new Error('El enlace ha caducado. Pide otro desde «Entrar» > «¿Has olvidado tu contraseña?».');
   }
   if (m.includes('password')) {
     return new Error('La contraseña no es válida. Usa al menos 8 caracteres.');
@@ -129,12 +137,41 @@ export async function salir(): Promise<void> {
   if (error) throw errorDeAuth(error);
 }
 
+/**
+ * Envía un correo con un enlace para elegir una contraseña nueva. El enlace
+ * lleva a /restablecer (pages/Restablecer.tsx) con una sesión temporal.
+ * Supabase no dice si el correo tiene cuenta, para no revelar quién está
+ * registrado, y la web tampoco lo dice.
+ */
+export async function pedirRecuperacion(email: string): Promise<void> {
+  const { error } = await cliente().auth.resetPasswordForEmail(normalizar(email), {
+    redirectTo: `${window.location.origin}/restablecer`,
+  });
+  if (error) throw errorDeAuth(error);
+}
+
+/** Cambia la contraseña de quien tiene la sesión abierta (también la temporal del enlace). */
+export async function cambiarContrasena(contrasena: string): Promise<void> {
+  const { error } = await cliente().auth.updateUser({ password: contrasena });
+  if (error) throw errorDeAuth(error);
+}
+
 /** Código de Postgres para "valor duplicado en una clave única". */
 const DUPLICADO = '23505';
+
+/**
+ * Código que devuelve la base de datos cuando alguien envía demasiados
+ * mensajes o suscripciones seguidos (trigger limitar_envios, ver
+ * supabase/migrations/20261213000000_administracion_y_limites.sql).
+ */
+const DEMASIADOS_ENVIOS = 'PT429';
+const errorDeLimite = () =>
+  new Error('Has hecho demasiados envíos seguidos. Espera unos minutos y vuelve a probar.');
 
 export async function suscribir(email: string): Promise<'nueva' | 'existente'> {
   const { error } = await cliente().from('suscripciones').insert({ email: normalizar(email) });
   if (error?.code === DUPLICADO) return 'existente';
+  if (error?.code === DEMASIADOS_ENVIOS) throw errorDeLimite();
   if (error) throw new Error('No se ha podido guardar la suscripción. Inténtalo otra vez.');
   return 'nueva';
 }
@@ -143,5 +180,6 @@ export async function enviarMensaje(email: string, mensaje: string): Promise<voi
   const { error } = await cliente()
     .from('mensajes')
     .insert({ email: normalizar(email), mensaje: mensaje.trim() });
+  if (error?.code === DEMASIADOS_ENVIOS) throw errorDeLimite();
   if (error) throw new Error('No se ha podido enviar el mensaje. Inténtalo otra vez.');
 }

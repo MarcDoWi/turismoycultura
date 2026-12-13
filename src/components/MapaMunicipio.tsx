@@ -16,7 +16,7 @@ export const nombresCategoria: Record<CategoriaLugar, string> = {
 // Marcadores dibujados con CSS: evita el problema de rutas de las imágenes
 // por defecto de Leaflet con Vite y encaja con la paleta de la web.
 const iconos = new Map<CategoriaLugar, L.DivIcon>();
-function icono(categoria: CategoriaLugar) {
+export function icono(categoria: CategoriaLugar) {
   let i = iconos.get(categoria);
   if (!i) {
     i = L.divIcon({
