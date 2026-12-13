@@ -13,7 +13,7 @@ export type EstadoEnvio = { tipo: 'inactivo' | 'enviando' } | { tipo: 'error'; t
  */
 export function useEnvio() {
   const [estado, setEstado] = useState<EstadoEnvio>({ tipo: 'inactivo' });
-  async function ejecutar(operacion: () => Promise<void>): Promise<boolean> {
+  async function ejecutar(operacion: () => Promise<unknown>): Promise<boolean> {
     setEstado({ tipo: 'enviando' });
     try {
       await operacion();

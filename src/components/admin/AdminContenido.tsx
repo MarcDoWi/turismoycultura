@@ -6,6 +6,7 @@ import {
   borrarLugar,
   cargarMunicipio,
   guardarFiesta,
+  guardarFotos,
   guardarLeyenda,
   guardarLugar,
   guardarTextos,
@@ -26,6 +27,7 @@ import {
   useEnvio,
   type Borrado,
 } from './comun';
+import { EditorFotos, fotosIniciales, type FotoForm } from './EditorFotos';
 import { SelectorPosicion } from './SelectorPosicion';
 
 const CATEGORIAS = Object.keys(nombresCategoria) as CategoriaLugar[];
@@ -127,7 +129,9 @@ function PanelMunicipio({ municipio }: { municipio: Municipio }) {
           filas={datos.lugares.map((l) => ({
             id: l.id,
             titulo: l.nombre || '(sin nombre)',
-            detalle: l.categoria ? nombresCategoria[l.categoria] : 'Sin categoría',
+            detalle: `${l.categoria ? nombresCategoria[l.categoria] : 'Sin categoría'} · ${
+              l.fotos.length === 1 ? '1 foto' : `${l.fotos.length} fotos`
+            }`,
             punto: l.categoria,
             alerta: l.latitud === null || l.longitud === null ? 'Sin posición: no sale en el mapa' : undefined,
             onEditar: () => setEdicion({ tipo: 'lugar', fila: l }),
@@ -365,20 +369,41 @@ function FormLugar({ municipio, fila, onCancelar, onHecho }: PropsForm<LugarAdmi
   const [posicion, setPosicion] = useState<[number, number] | null>(
     fila?.latitud != null && fila.longitud != null ? [fila.latitud, fila.longitud] : null,
   );
+  const [fotos, setFotos] = useState<FotoForm[]>(() => fotosIniciales(fila?.fotos ?? []));
+  const [borradas, setBorradas] = useState<{ id: number; ruta: string }[]>([]);
+  // Id del lugar una vez guardado. Si falla la subida de una foto y se vuelve
+  // a pulsar Guardar, se actualiza ese lugar en vez de crear otro.
+  const [lugarId, setLugarId] = useState<number | null>(fila?.id ?? null);
+  // Se guardó el lugar pero fallaron fotos: al salir hay que recargar las listas.
+  const [guardadoAMedias, setGuardadoAMedias] = useState(false);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     const ok = await ejecutar(async () => {
       if (!posicion) throw new Error('Marca en el mapa dónde está el lugar.');
-      await guardarLugar(municipio.bdId, {
-        id: fila?.id ?? null,
+      const id = await guardarLugar(municipio.bdId, {
+        id: lugarId,
         nombre: texto(datos, 'nombre'),
         categoria,
         descripcion: texto(datos, 'descripcion'),
         latitud: posicion[0],
         longitud: posicion[1],
       });
+      setLugarId(id);
+      try {
+        await guardarFotos(id, fotos, borradas, (indice, guardada) =>
+          // La foto ya está subida: pasa a ser una más de las guardadas.
+          setFotos((lista) =>
+            lista.map((f, i) => (i === indice ? { ...f, tipo: 'existente', id: guardada.id, ruta: guardada.ruta } : f)),
+          ),
+        );
+        setBorradas([]);
+      } catch (error) {
+        setGuardadoAMedias(true);
+        const motivo = error instanceof Error ? error.message : '';
+        throw new Error(`El lugar se ha guardado, pero no todas las fotos. ${motivo} Vuelve a pulsar Guardar para reintentarlo.`);
+      }
     });
     if (ok) onHecho();
   }
@@ -448,8 +473,18 @@ function FormLugar({ municipio, fila, onCancelar, onHecho }: PropsForm<LugarAdmi
           </div>
         </div>
       </div>
+      <EditorFotos
+        fotos={fotos}
+        setFotos={setFotos}
+        onQuitarGuardada={(f) => setBorradas((b) => [...b, f])}
+      />
       <ErrorEnvio estado={estado} />
-      <BotonesFormulario texto="Guardar lugar" enviando={enviando} onCancelar={onCancelar} />
+      <BotonesFormulario
+        texto="Guardar lugar"
+        enviando={enviando}
+        // Si algo llegó a guardarse antes de un error, al salir se recargan las listas.
+        onCancelar={guardadoAMedias ? onHecho : onCancelar}
+      />
     </form>
   );
 }

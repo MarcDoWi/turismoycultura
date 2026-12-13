@@ -7,7 +7,8 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import type { CategoriaLugar } from '../types';
 import { normalizarTelefono } from './api';
-import { cliente } from './supabase';
+import { prepararImagen } from './imagenes';
+import { BUCKET_FOTOS, cliente, urlFoto } from './supabase';
 
 /** Traduce los errores de la base de datos a mensajes que se entiendan. */
 function errorDeBD(error: PostgrestError, accion: string): Error {
@@ -55,6 +56,16 @@ export interface LugarAdmin {
   descripcion: string;
   latitud: number | null;
   longitud: number | null;
+  fotos: FotoAdmin[];
+}
+
+export interface FotoAdmin {
+  id: number;
+  /** Ruta dentro del bucket de fotos. */
+  ruta: string;
+  url: string;
+  pie: string;
+  orden: number;
 }
 
 export interface FiestaAdmin {
@@ -85,7 +96,10 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
     .from('municipios')
     .select(`
       sena, descripcion, historia, gastronomia,
-      monumentos ( id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud ),
+      monumentos (
+        id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud,
+        monumento_fotos ( id, ruta, pie, orden )
+      ),
       fiestas ( id, orden, nombre, cuando, descripcion ),
       leyendas ( id, orden, titulo, texto )
     `)
@@ -98,10 +112,11 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
     descripcion: string | null;
     historia: string[];
     gastronomia: string[];
-    monumentos: (Omit<LugarAdmin, 'nombre' | 'descripcion'> & {
+    monumentos: (Omit<LugarAdmin, 'nombre' | 'descripcion' | 'fotos'> & {
       nombre: string | null;
       descripcion: string | null;
       descripcion_corta: string | null;
+      monumento_fotos: { id: number; ruta: string; pie: string | null; orden: number }[];
     })[];
     fiestas: FiestaAdmin[];
     leyendas: LeyendaAdmin[];
@@ -124,6 +139,9 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
         descripcion: m.descripcion ?? m.descripcion_corta ?? '',
         latitud: m.latitud,
         longitud: m.longitud,
+        fotos: m.monumento_fotos
+          .map((f) => ({ ...f, pie: f.pie ?? '', url: urlFoto(f.ruta) }))
+          .sort(porOrden),
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     fiestas: [...fila.fiestas].sort(porOrden),
@@ -149,13 +167,14 @@ async function guardarFila(
   municipioId: number,
   id: number | null,
   campos: Record<string, unknown>,
-): Promise<void> {
+): Promise<number> {
   const consulta = id === null
     ? cliente().from(tabla).insert({ ...campos, municipio_id: municipioId })
     : cliente().from(tabla).update(campos).eq('id', id);
   const { data, error } = await consulta.select('id');
   if (error) throw errorDeBD(error, 'guardarlo');
   comprobarFilas(data, 'guardarlo');
+  return (data as { id: number }[])[0]!.id;
 }
 
 async function borrarFila(tabla: Tabla, id: number): Promise<void> {
@@ -164,7 +183,11 @@ async function borrarFila(tabla: Tabla, id: number): Promise<void> {
   comprobarFilas(data, 'borrarlo');
 }
 
-export const guardarLugar = (municipioId: number, l: Omit<LugarAdmin, 'id'> & { id: number | null }) =>
+/** Guarda el lugar y devuelve su id (el nuevo, si se acaba de crear). */
+export const guardarLugar = (
+  municipioId: number,
+  l: Omit<LugarAdmin, 'id' | 'fotos'> & { id: number | null },
+) =>
   guardarFila('monumentos', municipioId, l.id, {
     nombre: l.nombre,
     categoria: l.categoria,
@@ -172,7 +195,105 @@ export const guardarLugar = (municipioId: number, l: Omit<LugarAdmin, 'id'> & { 
     latitud: l.latitud,
     longitud: l.longitud,
   });
-export const borrarLugar = (id: number) => borrarFila('monumentos', id);
+
+/** Borra el lugar (sus fotos se borran con él) y después los archivos de esas fotos. */
+export async function borrarLugar(id: number): Promise<void> {
+  const { data: fotos } = await cliente().from('monumento_fotos').select('ruta').eq('monumento_id', id);
+  await borrarFila('monumentos', id);
+  await borrarArchivos((fotos ?? []).map((f: { ruta: string }) => f.ruta));
+}
+
+// ---------------------------------------------------------------------------
+// Fotos de los lugares
+// ---------------------------------------------------------------------------
+
+/** Carpeta del bucket donde el panel sube las fotos de cada lugar. */
+const CARPETA_PANEL = 'lugares/';
+
+/**
+ * Borra archivos del bucket. Solo los que subió el panel (carpeta lugares/):
+ * las fotos que se subieron a mano desde Supabase se dejan donde están, por
+ * si se usan en otro sitio; el panel solo quita su fila.
+ * Si falla, la foto ya no sale en la web: el archivo queda huérfano, nada más.
+ */
+async function borrarArchivos(rutas: string[]): Promise<void> {
+  const propias = rutas.filter((r) => r.startsWith(CARPETA_PANEL));
+  if (propias.length > 0) await cliente().storage.from(BUCKET_FOTOS).remove(propias);
+}
+
+/** Cómo queda la lista de fotos de un lugar al guardar el formulario. */
+export type FotoEditada =
+  | { tipo: 'existente'; id: number; pie: string }
+  | { tipo: 'nueva'; archivo: File; pie: string };
+
+/**
+ * Deja las fotos del lugar como en la lista: sube las nuevas, guarda el orden
+ * y los pies de las que siguen, y borra las que se han quitado.
+ */
+export async function guardarFotos(
+  monumentoId: number,
+  fotos: FotoEditada[],
+  borradas: Pick<FotoAdmin, 'id' | 'ruta'>[],
+  /** Avisa de cada foto nueva ya guardada, para no volver a subirla si algo falla después. */
+  onSubida?: (indice: number, foto: Pick<FotoAdmin, 'id' | 'ruta'>) => void,
+): Promise<void> {
+  const db = cliente();
+  const almacen = db.storage.from(BUCKET_FOTOS);
+  const pie = (t: string) => t.trim() || null;
+
+  // 1. Nuevas: se reducen en el navegador, se suben y se apuntan en la tabla.
+  // Archivo ya subido cuya fila aún no se ha guardado: si algo falla, se quita.
+  let pendiente: string | null = null;
+  try {
+    for (const [orden, foto] of fotos.entries()) {
+      if (foto.tipo !== 'nueva') continue;
+      const imagen = await prepararImagen(foto.archivo);
+      const ruta = `${CARPETA_PANEL}${monumentoId}/${crypto.randomUUID()}.${imagen.extension}`;
+      const { error: errorSubida } = await almacen.upload(ruta, imagen.blob, {
+        contentType: imagen.blob.type,
+        cacheControl: '31536000', // el nombre es único: el archivo nunca cambia
+      });
+      if (errorSubida) {
+        throw new Error(`No se ha podido subir «${foto.archivo.name}». ¿Sigues siendo administrador?`);
+      }
+      pendiente = ruta;
+      const { data, error } = await db
+        .from('monumento_fotos')
+        .insert({ monumento_id: monumentoId, ruta, pie: pie(foto.pie), orden })
+        .select('id')
+        .single();
+      if (error) throw errorDeBD(error, 'guardar la foto');
+      pendiente = null;
+      onSubida?.(orden, { id: (data as { id: number }).id, ruta });
+    }
+  } catch (e) {
+    // Las fotos anteriores ya están bien guardadas y se quedan.
+    if (pendiente) await borrarArchivos([pendiente]);
+    throw e;
+  }
+
+  // 2. Las que siguen: orden y pie de foto.
+  for (const [orden, foto] of fotos.entries()) {
+    if (foto.tipo !== 'existente') continue;
+    const { data, error } = await db
+      .from('monumento_fotos')
+      .update({ orden, pie: pie(foto.pie) })
+      .eq('id', foto.id)
+      .select('id');
+    if (error) throw errorDeBD(error, 'guardar la foto');
+    comprobarFilas(data, 'guardar la foto');
+  }
+
+  // 3. Las quitadas.
+  if (borradas.length > 0) {
+    const { error } = await db
+      .from('monumento_fotos')
+      .delete()
+      .in('id', borradas.map((f) => f.id));
+    if (error) throw errorDeBD(error, 'borrar las fotos');
+    await borrarArchivos(borradas.map((f) => f.ruta));
+  }
+}
 
 export const guardarFiesta = (municipioId: number, f: Omit<FiestaAdmin, 'id'> & { id: number | null }) =>
   guardarFila('fiestas', municipioId, f.id, {

@@ -13,6 +13,15 @@ export interface Lugar {
   /** [latitud, longitud]. Coordenadas aproximadas: revisar sobre el terreno. */
   coordenadas: [number, number];
   descripcion: string;
+  /** Fotos del lugar, en orden. La primera es la principal. */
+  fotos: FotoLugar[];
+}
+
+export interface FotoLugar {
+  /** URL pública de la imagen (Supabase Storage). */
+  url: string;
+  /** Pie de foto opcional; si no hay, el texto alternativo es el nombre del lugar. */
+  pie: string;
 }
 
 export interface Leyenda {

@@ -6,7 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { CategoriaLugar, Lugar, Municipio } from '../types';
-import { supabase } from './supabase';
+import { supabase, urlFoto } from './supabase';
 
 export type EstadoContenido =
   | { estado: 'cargando' }
@@ -22,7 +22,9 @@ interface FilaMonumento {
   descripcion_corta: string | null;
   latitud: number | null;
   longitud: number | null;
+  monumento_fotos: FilaFoto[];
 }
+interface FilaFoto { id: number; ruta: string; pie: string | null; orden: number }
 interface FilaLeyenda { orden: number; titulo: string; texto: string }
 interface FilaFiesta { orden: number; nombre: string; cuando: string; descripcion: string }
 interface FilaMunicipio {
@@ -43,7 +45,10 @@ interface FilaMunicipio {
 
 const CONSULTA = `
   id, slug, nombre, sena, descripcion, latitud_centro, longitud_centro, zoom, historia, gastronomia,
-  monumentos ( id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud ),
+  monumentos (
+    id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud,
+    monumento_fotos ( id, ruta, pie, orden )
+  ),
   leyendas ( orden, titulo, texto ),
   fiestas ( orden, nombre, cuando, descripcion )
 `;
@@ -68,6 +73,9 @@ function aLugar(m: FilaMonumento): Lugar | null {
     categoria: esCategoria(m.categoria) ? m.categoria : 'patrimonio',
     coordenadas: [m.latitud, m.longitud],
     descripcion: m.descripcion ?? m.descripcion_corta ?? '',
+    fotos: [...m.monumento_fotos]
+      .sort((a, b) => a.orden - b.orden || a.id - b.id)
+      .map((f) => ({ url: urlFoto(f.ruta), pie: f.pie ?? '' })),
   };
 }
 

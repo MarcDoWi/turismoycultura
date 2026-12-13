@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { CategoriaLugar, Lugar } from '../types';
 
@@ -15,18 +15,18 @@ export const nombresCategoria: Record<CategoriaLugar, string> = {
 
 // Marcadores dibujados con CSS: evita el problema de rutas de las imágenes
 // por defecto de Leaflet con Vite y encaja con la paleta de la web.
-const iconos = new Map<CategoriaLugar, L.DivIcon>();
-export function icono(categoria: CategoriaLugar) {
-  let i = iconos.get(categoria);
+const iconos = new Map<string, L.DivIcon>();
+export function icono(categoria: CategoriaLugar, activo = false) {
+  const clave = `${categoria}-${activo}`;
+  let i = iconos.get(clave);
   if (!i) {
     i = L.divIcon({
-      className: `marcador marcador-${categoria}`,
+      className: `marcador marcador-${categoria}${activo ? ' marcador-activo' : ''}`,
       html: '<span></span>',
       iconSize: [26, 26],
       iconAnchor: [13, 26],
-      popupAnchor: [0, -24],
     });
-    iconos.set(categoria, i);
+    iconos.set(clave, i);
   }
   return i;
 }
@@ -72,17 +72,42 @@ function Limites({ centro, lugares }: { centro: [number, number]; lugares: Lugar
   return null;
 }
 
-/** Cuando se elige un lugar desde la lista, vuela hasta él y abre su ficha. */
-function Seleccion({ lugar, marcadores }: { lugar: Lugar | null; marcadores: Map<string, L.Marker> }) {
+const sinMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Al elegir un lugar (en el mapa o en la lista), vuela hasta él. */
+function Seleccion({ lugar }: { lugar: Lugar | null }) {
   const map = useMap();
   useEffect(() => {
     if (!lugar) return;
-    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const zoom = Math.max(map.getZoom(), 15);
-    if (reducido) map.setView(lugar.coordenadas, zoom);
+    if (sinMovimiento()) map.setView(lugar.coordenadas, zoom);
     else map.flyTo(lugar.coordenadas, zoom, { duration: 0.8 });
-    marcadores.get(lugar.id)?.openPopup();
-  }, [lugar, map, marcadores]);
+  }, [lugar, map]);
+  return null;
+}
+
+/**
+ * Al abrir o cerrar la ficha de un lugar, la columna del mapa cambia de ancho.
+ * Leaflet no se entera solo: se le avisa en cada cambio y, cuando el tamaño
+ * deja de cambiar, se vuelve a centrar en el lugar elegido.
+ */
+function AjusteTamano({ lugar }: { lugar: Lugar | null }) {
+  const map = useMap();
+  useEffect(() => {
+    let espera: number | undefined;
+    const observador = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        if (lugar) map.panTo(lugar.coordenadas, { animate: !sinMovimiento() });
+      }, 120);
+    });
+    observador.observe(map.getContainer());
+    return () => {
+      observador.disconnect();
+      window.clearTimeout(espera);
+    };
+  }, [map, lugar]);
   return null;
 }
 
@@ -95,8 +120,6 @@ interface Props {
 }
 
 export function MapaMunicipio({ centro, zoom, lugares, seleccionado, onSeleccionar }: Props) {
-  const marcadores = useRef(new Map<string, L.Marker>());
-
   return (
     <MapContainer
       center={centro}
@@ -110,26 +133,21 @@ export function MapaMunicipio({ centro, zoom, lugares, seleccionado, onSeleccion
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Limites centro={centro} lugares={lugares} />
-      <Seleccion lugar={seleccionado} marcadores={marcadores.current} />
-      {lugares.map((lugar) => (
-        <Marker
-          key={lugar.id}
-          position={lugar.coordenadas}
-          icon={icono(lugar.categoria)}
-          title={lugar.nombre}
-          ref={(m) => {
-            if (m) marcadores.current.set(lugar.id, m);
-            else marcadores.current.delete(lugar.id);
-          }}
-          eventHandlers={{ click: () => onSeleccionar(lugar.id) }}
-        >
-          <Popup>
-            <strong className="popup-titulo">{lugar.nombre}</strong>
-            <span className="popup-categoria">{nombresCategoria[lugar.categoria]}</span>
-            <p>{lugar.descripcion}</p>
-          </Popup>
-        </Marker>
-      ))}
+      <Seleccion lugar={seleccionado} />
+      <AjusteTamano lugar={seleccionado} />
+      {lugares.map((lugar) => {
+        const activo = lugar.id === seleccionado?.id;
+        return (
+          <Marker
+            key={lugar.id}
+            position={lugar.coordenadas}
+            icon={icono(lugar.categoria, activo)}
+            zIndexOffset={activo ? 1000 : 0}
+            title={lugar.nombre}
+            eventHandlers={{ click: () => onSeleccionar(lugar.id) }}
+          />
+        );
+      })}
     </MapContainer>
   );
 }

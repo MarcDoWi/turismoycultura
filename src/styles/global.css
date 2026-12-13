@@ -835,28 +835,308 @@ a:hover {
   font-family: var(--sans);
 }
 
-/* Ventana que se abre al pulsar un marcador */
-.leaflet-popup-content {
-  font-size: 0.95rem;
-  line-height: 1.45;
+/* Marcador del lugar abierto: más grande y con sombra más marcada */
+.marcador-activo span {
+  transform: rotate(-45deg) scale(1.3);
+  box-shadow: 0 2px 8px rgb(30 38 34 / 0.6);
 }
 
-.leaflet-popup-content p {
-  margin: 0.5em 0 0;
+/* =====================================================================
+   12b. FICHA DEL LUGAR (components/FichaLugar.tsx)
+   Con un lugar abierto, el contenido del municipio se estrecha hacia la
+   izquierda y la ficha ocupa una columna fija a la derecha.
+   ===================================================================== */
+
+/* Contenido del municipio + columna de la ficha (vacía y sin ancho si no hay lugar abierto) */
+.municipio-disposicion {
+  /* Ficha ancha (hasta 60rem), pero dejando siempre al menos 24rem al
+     contenido del municipio: 3rem de márgenes y 2.5rem de separación. */
+  --ancho-ficha: min(64vw, 60rem, 100vw - 3rem - 2.5rem - 24rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0rem;
+  column-gap: 0rem;
+  align-items: start;
+  transition:
+    grid-template-columns 0.45s ease,
+    column-gap 0.45s ease,
+    max-width 0.45s ease;
 }
 
-/* Nombre del lugar en la ventana del marcador */
-.popup-titulo {
-  display: block;
-  font-family: var(--serif);
-  font-size: 1.15rem;
-  color: var(--pino);
+.municipio-disposicion.con-ficha {
+  grid-template-columns: minmax(0, 1fr) var(--ancho-ficha);
+  column-gap: 2.5rem;
+  /* Crece lo que ocupa la ficha: si la pantalla da para ello, el contenido
+     del municipio conserva su ancho de siempre. */
+  max-width: calc(var(--ancho) + var(--ancho-ficha) + 2.5rem);
 }
 
-/* Categoría del lugar en la ventana del marcador */
-.popup-categoria {
+/* El contenido del municipio adapta sus columnas al ancho que le queda */
+.municipio-principal {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@container (max-width: 46rem) {
+  .municipio-mapa,
+  .municipio-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Columna de la ficha: recorta la ficha mientras se abre o se cierra */
+.ficha-columna {
+  align-self: stretch;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+/* La ficha: se queda a la vista al bajar por la página */
+.ficha-lugar {
+  position: sticky;
+  top: calc(var(--alto-cabecera, 6rem) + 1rem);
+  width: var(--ancho-ficha);
+  max-height: calc(100vh - var(--alto-cabecera, 6rem) - 2rem);
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 4px;
+  background: var(--blanco);
+  box-shadow: 0 10px 30px rgb(31 58 46 / 0.14);
+  transform: translateX(2rem);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.45s ease,
+    opacity 0.3s ease,
+    visibility 0s linear 0.45s;
+}
+
+.con-ficha .ficha-lugar {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.45s ease,
+    opacity 0.3s ease 0.1s,
+    visibility 0s;
+}
+
+/* Categoría y botón de cerrar */
+.ficha-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-right: -0.5rem;
+}
+
+.ficha-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--sans);
   color: var(--tinta-suave);
 }
+
+.ficha-categoria .punto {
+  margin-top: 0;
+}
+
+.ficha-lugar h2 {
+  margin: 0.25rem 0 1rem;
+  font-size: var(--t-2);
+  line-height: 1.15;
+}
+
+.ficha-lugar h2:focus {
+  outline: none;
+}
+
+.ficha-texto p {
+  margin: 0 0 0.9rem;
+}
+
+.ficha-sin-fotos {
+  margin: 0 0 1rem;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--caliza-oscura);
+  border-radius: 4px;
+  color: var(--tinta-suave);
+  font-family: var(--sans);
+  text-align: center;
+}
+
+.ficha-como-llegar {
+  margin-top: 0.5rem;
+}
+
+/* Galería: foto grande con flechas y miniaturas debajo */
+.galeria {
+  margin-bottom: 1.25rem;
+}
+
+.galeria-principal {
+  position: relative;
+  margin: 0;
+}
+
+.galeria-ampliar {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--caliza-oscura);
+  cursor: zoom-in;
+}
+
+.galeria-ampliar img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  /* Con la ficha ancha, una foto 4:3 sería más alta que la pantalla */
+  max-height: min(60vh, 36rem);
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.galeria-principal figcaption {
+  margin-top: 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  color: var(--tinta-suave);
+}
+
+/* Flechas de anterior y siguiente, sobre la foto */
+.galeria-flecha {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(251 252 248 / 0.88);
+  color: var(--pino);
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 1px 4px rgb(30 38 34 / 0.3);
+}
+
+.galeria-flecha:hover {
+  background: var(--blanco);
+}
+
+.galeria-anterior { left: 0.5rem; }
+.galeria-siguiente { right: 0.5rem; }
+
+/* La figura tiene pie de foto debajo: las flechas se centran solo en la imagen */
+.galeria-principal:has(figcaption) .galeria-flecha {
+  top: calc(50% - 0.9rem);
+}
+
+.galeria-contador {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  background: rgb(30 38 34 / 0.65);
+  color: var(--blanco);
+  font: 500 0.85rem / 1.4 var(--sans);
+}
+
+.galeria-miniaturas {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0 0 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.galeria-miniaturas button {
+  display: block;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.galeria-miniaturas button:hover,
+.galeria-miniaturas button[aria-current='true'] {
+  opacity: 1;
+}
+
+.galeria-miniaturas button[aria-current='true'] {
+  border-color: var(--monastrell);
+}
+
+.galeria-miniaturas img {
+  display: block;
+  width: 4rem;
+  height: 3rem;
+  object-fit: cover;
+}
+
+/* Visor a pantalla completa */
+.visor {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #141a17;
+  color: var(--blanco);
+}
+
+.visor::backdrop {
+  background: transparent;
+}
+
+.visor figure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 3.5rem 4.5rem 1.25rem;
+}
+
+.visor img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  align-self: center;
+}
+
+.visor figcaption {
+  padding-top: 0.75rem;
+  font-family: var(--sans);
+  text-align: center;
+}
+
+.visor-contador {
+  opacity: 0.75;
+}
+
+.visor .visor-cerrar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  color: var(--blanco);
+  font-size: 2.25rem;
+}
+
+.visor-anterior { left: 1rem; }
+.visor-siguiente { right: 1rem; }
 
 /* =====================================================================
    13. PÁGINA 404 (pages/NoEncontrado.tsx)
@@ -1507,6 +1787,95 @@ a:hover {
   font-weight: 500;
 }
 
+/* Fotos del lugar en el formulario: rejilla de tarjetas con pie y botones */
+.admin-fotos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--caliza-oscura);
+}
+
+.admin-fotos legend {
+  float: left; /* el legend de un fieldset no participa del grid si no flota */
+  padding: 0;
+}
+
+.admin-fotos .ayuda {
+  margin: 0;
+}
+
+.admin-fotos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-fotos-lista li {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.admin-foto-imagen {
+  position: relative;
+}
+
+.admin-foto-imagen img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--caliza-oscura);
+}
+
+.admin-foto-etiqueta {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  background: var(--pino);
+  color: var(--blanco);
+  font-size: 0.8rem;
+}
+
+.admin-foto-etiqueta.admin-foto-nueva {
+  left: auto;
+  right: 0.35rem;
+  background: var(--esparto);
+  color: var(--tinta);
+}
+
+.admin-foto-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.admin-foto-acciones .enlace:disabled {
+  color: var(--tinta-suave);
+  opacity: 0.5;
+  text-decoration: none;
+  cursor: default;
+}
+
+.admin-fotos-anadir {
+  cursor: pointer;
+}
+
+/* El input de archivo está oculto: su foco se enseña en el botón que lo abre */
+.admin-fotos input[type='file']:focus-visible + .admin-fotos-anadir {
+  outline: 3px solid var(--segura);
+  outline-offset: 2px;
+}
+
 .admin-mapa {
   height: 19rem;
   border: 1px solid #b9c0b1;
@@ -1688,6 +2057,43 @@ a:hover {
 
   .cronologia p {
     padding-left: 0;
+  }
+}
+
+/* Tablets y móviles: no caben dos columnas. La ficha del lugar entra desde
+   la derecha como un panel por encima del contenido. */
+@media (max-width: 860px) {
+  .municipio-disposicion,
+  .municipio-disposicion.con-ficha {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    max-width: var(--ancho);
+  }
+
+  .ficha-columna {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1001; /* por encima de la cabecera fija */
+    width: min(100%, 28rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .ficha-lugar {
+    position: static;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: -8px 0 30px rgb(31 58 46 / 0.3);
+    transform: translateX(100%);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .con-ficha .ficha-lugar {
+    transform: none;
   }
 }
 

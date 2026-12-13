@@ -26,3 +26,12 @@ export function cliente(): SupabaseClient {
   }
   return supabase;
 }
+
+/** Bucket de Storage con las fotos de los lugares. */
+export const BUCKET_FOTOS = 'monumentos';
+
+/** URL pública de un archivo del bucket de fotos, a partir de su ruta dentro del bucket. */
+export function urlFoto(ruta: string): string {
+  if (!supabase) return '';
+  return supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
+}

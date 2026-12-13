@@ -10,9 +10,10 @@ Está hecha con React, TypeScript y Vite. Los mapas de los municipios usan Leafl
    1. `supabase/migrations/20261212000000_esquema_completo.sql`: crea y amplía las tablas, los perfiles de usuario y la seguridad (RLS).
    2. `supabase/migrations/20261212010000_permisos_api.sql`: da a la web permiso para leer leyendas y fiestas y para enviar mensajes y suscripciones.
    3. `supabase/migrations/20261213000000_administracion_y_limites.sql`: crea el rol de administrador y el límite de envíos.
-   4. Solo en un proyecto vacío: `supabase/seed.sql`, que carga textos y lugares de ejemplo. **No lo ejecutes en el proyecto de producción**, que ya tiene sus propios datos.
+   4. `supabase/migrations/20261214000000_fotos_monumentos.sql`: crea la tabla de fotos de los lugares y da permisos sobre el bucket `monumentos` de Storage.
+   5. Solo en un proyecto vacío: `supabase/seed.sql`, que carga textos y lugares de ejemplo. **No lo ejecutes en el proyecto de producción**, que ya tiene sus propios datos.
 
-   Los archivos se pueden ejecutar varias veces sin duplicar ni borrar datos. En el proyecto de producción (`brkkcillvooobvrhwall`) las tres migraciones ya están aplicadas.
+   Los archivos se pueden ejecutar varias veces sin duplicar ni borrar datos. En el proyecto de producción (`brkkcillvooobvrhwall`) las cuatro migraciones ya están aplicadas.
 2. **Claves.** La web necesita dos variables, que se sacan de Supabase > Project Settings > API:
    - `VITE_SUPABASE_URL`: la URL del proyecto.
    - `VITE_SUPABASE_ANON_KEY`: la clave *publishable* (o *anon*). Es pública por diseño; nunca pongas la *secret* ni la *service_role*.
@@ -57,7 +58,7 @@ Los usuarios creados a mano desde el panel de Supabase necesitan los mismos dato
 
 Los administradores ven el botón **Administrar** en la cabecera, que abre el panel (`/admin`). Tiene tres pestañas:
 
-- **Contenido**: por municipio, añadir, editar y borrar lugares (monumentos y demás puntos de interés, con su posición en el mapa), fiestas y leyendas, y editar los textos de la página (seña, introducción, historia y gastronomía).
+- **Contenido**: por municipio, añadir, editar y borrar lugares (monumentos y demás puntos de interés, con su posición en el mapa y sus fotos), fiestas y leyendas, y editar los textos de la página (seña, introducción, historia y gastronomía).
 - **Mensajes**: los mensajes del formulario de contacto. Se pueden marcar como leídos, contestar por correo y borrar.
 - **Usuarios**: ver y corregir los datos de los usuarios registrados y borrar una cuenta a partir de su correo (con la opción de borrar también sus mensajes y su suscripción).
 
@@ -71,6 +72,16 @@ select id from auth.users where email = 'correo@ejemplo.es';
 Para quitarle el rol, borra su fila de la tabla `administradores`. La tabla no se puede leer ni cambiar desde la web.
 
 El botón solo decide qué se ve. La seguridad está en la base de datos: las políticas RLS solo dejan leer mensajes, ver perfiles ajenos o cambiar contenido a quien está en `administradores` (función `es_admin()`), y borrar cuentas pasa por la función `admin_borrar_cuenta()`, que hace la misma comprobación. Un administrador no puede borrar su propia cuenta ni la de otro administrador desde el panel.
+
+## Fotos de los lugares
+
+Al pulsar un lugar en el mapa o en la lista de la página de un municipio, el contenido se aparta a la izquierda y a la derecha se abre su ficha: fotos (con visor a pantalla completa), descripción y un enlace «Cómo llegar». En móvil la ficha entra desde el lado, por encima del contenido. Escape la cierra.
+
+- Las fotos están en el bucket público `monumentos` de Supabase Storage, y la tabla `monumento_fotos` guarda qué fotos tiene cada lugar, su orden (la primera es la principal) y un pie opcional.
+- En el panel, el formulario de cada lugar tiene una sección **Fotos**: añadir varias a la vez, cambiar el orden, escribir el pie y quitar. Nada cambia hasta pulsar «Guardar lugar».
+- Antes de subirlas, el navegador las reduce a 1920 px por el lado largo y las convierte a WebP. Así pesan poco y pierden los datos de la cámara, posición GPS incluida. El bucket solo admite JPG, PNG y WebP de hasta 5 MB.
+- El panel sube las fotos a `lugares/<id del lugar>/` y borra el archivo al quitar la foto o el lugar. Las fotos que se subieron a mano a otras carpetas (las del Castillo de Caravaca) solo se quitan de la ficha: el archivo se queda en Storage.
+- Solo los administradores pueden subir, cambiar o borrar archivos del bucket (políticas RLS de `storage.objects`). Cualquiera puede ver las fotos con su URL pública, pero nadie más puede listar el bucket.
 
 ## Límite de envíos (antispam)
 
@@ -93,7 +104,6 @@ Está en `src/pages/Privacidad.tsx` (ruta `/privacidad`) y se enlaza desde el re
 
 - **Railway despliega la rama `main`, que no tiene el código de Supabase** (está en `develop`). Hay que unir `develop` a `main` o cambiar la rama en Railway. Railway no puede listar las ramas («Could not load branches») porque su aplicación de GitHub no tiene acceso al repositorio `yonomella/turismoycultura`: se da en GitHub > Settings > Applications > Railway > Configure > Repository access (lo tiene que hacer el dueño del repositorio). Mientras no lo tenga, tampoco hay despliegue automático.
 - **Correo propio (SMTP).** Sin SMTP propio, Supabase solo envía los correos de Auth (confirmar la cuenta, recuperar la contraseña) a los miembros del equipo del proyecto, y muy pocos por hora. Para usuarios reales hay que configurar un proveedor (Resend, Brevo, Amazon SES...) en Authentication > Emails > SMTP Settings.
-- **Nombrar al primer administrador** (ver «Administración»).
 - Completar en `src/data/legal.ts` los datos del **responsable del tratamiento**: nombre (persona, empresa o asociación) y NIF/CIF, **correo** para ejercer los derechos de privacidad y **dirección postal**.
 
 ### Funciones
@@ -105,6 +115,7 @@ Está en `src/pages/Privacidad.tsx` (ruta `/privacidad`) y se enlaza desde el re
 - **Captcha** (Cloudflare Turnstile, que Supabase admite) si el límite de envíos no basta.
 - Los **negocios** de la base de datos (5 en Caravaca) no se muestran en la web ni se editan en el panel.
 - Avisar si falla «Salir» (ahora el error no se enseña).
+- Las 8 fotos del Castillo de Caravaca que se subieron a mano miden 4096 px y pesan mucho, también como miniaturas. Conviene borrarlas y volver a subirlas desde el panel, que las reduce.
 
 ### Contenido
 

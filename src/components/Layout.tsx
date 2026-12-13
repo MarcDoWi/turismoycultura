@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { fotoDeRuta } from '../data/fotos';
 import { useMunicipios } from '../services/contenido';
@@ -27,13 +27,27 @@ export function Layout() {
   ];
   const cerrarDialogo = () => setDialogo(null);
 
+  // Altura de la cabecera fija en --alto-cabecera, para que lo que se pega
+  // arriba al bajar (la ficha de un lugar) quede justo debajo de ella. Cambia
+  // con el ancho de la pantalla, así que se vuelve a medir.
+  const cabecera = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const elemento = cabecera.current;
+    if (!elemento) return;
+    const medir = () =>
+      document.documentElement.style.setProperty('--alto-cabecera', `${elemento.offsetHeight}px`);
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, []);
+
   // Foto de la página actual, para citar su autoría en el pie (las licencias lo exigen).
   const foto = fotoDeRuta(pathname);
 
   return (
     <AbrirContactoContext.Provider value={() => setDialogo('contacto')}>
       <a href="#contenido" className="saltar">Saltar al contenido</a>
-      <header className="cabecera">
+      <header className="cabecera" ref={cabecera}>
         <div className="cabecera-fila">
           <Link to="/" className="marca">
             Noroeste <span>de Murcia</span>
