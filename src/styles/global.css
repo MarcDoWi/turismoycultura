@@ -15,6 +15,7 @@
  *  11. Página de municipio ....................... pages/PaginaMunicipio.tsx
  *  12. Mapa Leaflet y marcadores ................. components/MapaMunicipio.tsx
  *  13. Página 404 ................................ pages/NoEncontrado.tsx
+ *  13b. Política de privacidad .................. pages/Privacidad.tsx
  *  14. Pie y suscripción ......................... components/Layout.tsx
  *  15. Diálogos y formularios .................... Dialogo.tsx y Formularios.tsx
  *  16. Adaptación a pantallas pequeñas y movimiento reducido
@@ -657,7 +658,7 @@ a:hover {
   border-radius: 50%;
 }
 
-/* Secciones de texto (historia, fiestas, leyendas, sabores) en dos columnas */
+/* Secciones de texto (historia, fiestas, leyendas, gastronomia) en dos columnas */
 .municipio-cuerpo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -729,8 +730,14 @@ a:hover {
   color: var(--tinta-suave);
 }
 
+/* "Cargando…" o error mientras llega el contenido de la base de datos */
+.estado-carga {
+  padding-block: 4rem;
+  font-family: var(--sans);
+}
+
 /* Lista de gastronomía */
-.sabores {
+.gastronomia {
   margin: 0;
   padding-left: 1.2rem;
 }
@@ -857,6 +864,101 @@ a:hover {
 }
 
 /* =====================================================================
+   13b. POLÍTICA DE PRIVACIDAD (pages/Privacidad.tsx)
+   ===================================================================== */
+
+/* Página de texto legal: columna de lectura cómoda */
+.legal {
+  max-width: calc(var(--medida) + 3rem);
+  padding-top: 2.5rem;
+  padding-bottom: 4rem;
+}
+
+.legal h1 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--t-4);
+}
+
+.legal h2 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: var(--t-2);
+}
+
+.legal ul {
+  padding-left: 1.25rem;
+}
+
+.legal li {
+  margin-bottom: 0.4rem;
+}
+
+/* "Última actualización: ..." */
+.legal-fecha {
+  font-family: var(--sans);
+  color: var(--tinta-suave);
+}
+
+/* Datos del responsable: etiqueta y valor en dos columnas */
+.legal-datos div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--caliza-oscura);
+}
+
+.legal-datos dt {
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+.legal-datos dd {
+  margin: 0;
+}
+
+/* Tabla de datos y finalidades; en móvil se desplaza en horizontal */
+.legal-tabla {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.legal table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+.legal th,
+.legal td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--caliza-oscura);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal thead th {
+  border-bottom: 2px solid var(--pino);
+  color: var(--pino);
+}
+
+/* Dato del responsable que falta por rellenar (data/legal.ts) */
+.pendiente {
+  padding: 0 0.3rem;
+  background: #f6e3a8;
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .legal-datos div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
+/* =====================================================================
    14. PIE Y SUSCRIPCIÓN (components/Layout.tsx)
    ===================================================================== */
 
@@ -925,7 +1027,21 @@ a:hover {
 }
 
 .pie .enlace,
+.pie-legal a,
 .credito a {
+  color: var(--caliza);
+}
+
+/* Nota de privacidad bajo el formulario de suscripción */
+.form-suscripcion-legal {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.form-suscripcion-legal a {
   color: var(--caliza);
 }
 
@@ -1009,12 +1125,37 @@ a:hover {
 }
 
 .form input,
-.form textarea {
+.form textarea,
+.form select {
   padding: 0.6rem 0.75rem;
   border: 1px solid #b9c0b1;
   border-radius: 3px;
   background: var(--blanco);
   font: var(--t-0) var(--sans);
+}
+
+/* Dos campos cortos en la misma fila (nombre y apellidos); en móvil, uno bajo otro */
+.form-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+
+/* Casilla con su texto al lado (privacidad, comunicaciones) */
+.form label.casilla {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.6rem;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+.form .casilla input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  accent-color: var(--pino);
 }
 
 /* Texto explicativo al principio del formulario de contacto */

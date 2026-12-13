@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<!--
+  Fuente del documento doc/modelo_er_turismoycultura.pdf.
+  Para regenerar el PDF (desde la raíz del repositorio):
+    "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --no-pdf-header-footer --print-to-pdf="doc\modelo_er_turismoycultura.pdf" "doc\modelo-er.html"
+  Si cambias el esquema (supabase/migrations), actualiza también este archivo.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modelo E/R · TurismoYCultura</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  :root {
+    --azul: #1f4a6b; --azul-claro: #eef3f8; --borde: #b8c6d4;
+    --nuevo: #2e7d4f; --nuevo-fondo: #e7f4ec; --gris: #6b7280; --pk: #1d7a3e; --fk: #b45309;
+  }
+  body { margin: 0; font: 10px/1.35 "Segoe UI", Arial, sans-serif; color: #1f2933; }
+  .pagina { page-break-after: always; }
+  .pagina:last-child { page-break-after: auto; }
+  h1 { margin: 0; font-size: 20px; color: var(--azul); text-align: center; }
+  .sub { margin: 2px 0 8px; text-align: center; color: var(--gris); }
+  h2 { margin: 12px 0 4px; font-size: 13px; color: var(--azul); }
+  p { margin: 3px 0; }
+
+  /* Diagrama */
+  .lienzo { position: relative; width: 1080px; height: 650px; margin: 0 auto;
+            background: #f7f9fb; border: 1px solid #e3e8ee; border-radius: 6px; }
+  .lienzo svg { position: absolute; inset: 0; }
+  .lienzo path { fill: none; stroke: var(--azul); stroke-width: 1.4; }
+  .lienzo path.n { stroke: var(--nuevo); stroke-dasharray: 0; }
+  .lienzo text { font: 600 9px "Segoe UI", Arial, sans-serif; fill: var(--azul); }
+  .lienzo text.n { fill: var(--nuevo); }
+  .t { position: absolute; width: 220px; background: #fff; border: 1px solid var(--borde);
+       border-radius: 5px; overflow: hidden; font-size: 8.6px; }
+  .t h3 { margin: 0; padding: 4px 7px; background: var(--azul); color: #fff; font-size: 9px;
+          letter-spacing: .03em; display: flex; justify-content: space-between; }
+  .t.nueva h3 { background: var(--nuevo); }
+  .t.externa { border-style: dashed; }
+  .t.externa h3 { background: #4b5563; }
+  .t ul { list-style: none; margin: 0; padding: 3px 7px 4px; }
+  .t li { display: flex; justify-content: space-between; height: 14px; white-space: nowrap; }
+  .t li b { font-weight: 600; }
+  .t li.n { color: var(--nuevo); }
+  .t li.n > span:first-child::before { content: "+ "; font-weight: 700; }
+  .t li em { font-style: normal; font-weight: 700; font-size: 8px; }
+  .pk { color: var(--pk); } .fk { color: var(--fk); }
+  .tag { font-weight: 400; font-size: 7.5px; opacity: .9; }
+  .leyenda { position: absolute; left: 850px; top: 290px; width: 220px; font-size: 8.6px; }
+  .leyenda .caja { background: #fff; border: 1px solid var(--borde); border-radius: 5px; padding: 6px 8px; margin-bottom: 8px; }
+  .leyenda strong { color: var(--azul); }
+  .muestra { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+
+  /* Tablas de texto */
+  table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+  td { padding: 3px 6px; border-bottom: 1px solid #e3e8ee; vertical-align: top; }
+  tr.n td:first-child { color: var(--nuevo); font-weight: 600; }
+  code { font: 9px Consolas, monospace; background: var(--azul-claro); padding: 0 3px; border-radius: 2px; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .nota { color: var(--gris); font-size: 9px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PÁGINA 1 · DIAGRAMA ============================ -->
+<section class="pagina">
+  <h1>MODELO ENTIDAD/RELACIÓN</h1>
+  <p class="sub">TurismoYCultura · Esquema PostgreSQL en Supabase · Revisión 2 (diciembre 2026): usuarios, leyendas, fiestas, contacto y suscripciones</p>
+
+  <div class="lienzo">
+    <svg viewBox="0 0 1080 650" width="1080" height="650" aria-hidden="true">
+      <!-- municipios 1:N monumentos -->
+      <path d="M510,60 H570"/><text x="514" y="56">1</text><text x="560" y="56">N</text>
+      <!-- monumentos 1:N secciones -->
+      <path d="M790,50 H850"/><text x="794" y="46">1</text><text x="840" y="46">N</text>
+      <!-- monumentos 1:N curiosidades -->
+      <path d="M790,170 H820 V200 H850"/><text x="794" y="166">1</text><text x="840" y="196">N</text>
+      <!-- municipios 1:N negocios -->
+      <path d="M400,208 V260"/><text x="404" y="220">1</text><text x="404" y="256">N</text>
+      <!-- negocios 1:N imagenes -->
+      <path d="M510,340 H570"/><text x="514" y="336">1</text><text x="560" y="336">N</text>
+      <!-- municipios 1:N leyendas (nueva) -->
+      <path class="n" d="M290,60 H240"/><text class="n" x="280" y="56">1</text><text class="n" x="244" y="56">N</text>
+      <!-- municipios 1:N fiestas (nueva) -->
+      <path class="n" d="M290,140 H265 V200 H240"/><text class="n" x="280" y="136">1</text><text class="n" x="244" y="196">N</text>
+      <!-- municipios 0..1:N perfiles (nueva) -->
+      <path class="n" d="M290,185 H275 V360 H240"/><text class="n" x="279" y="181">0..1</text><text class="n" x="244" y="356">N</text>
+      <!-- perfiles 1:1 auth.users -->
+      <path class="n" d="M130,474 V510"/><text class="n" x="134" y="486">1</text><text class="n" x="134" y="506">1</text>
+      <!-- auth.users 0..1:N mensajes -->
+      <path class="n" d="M290,590 H240"/><text class="n" x="244" y="586">0..1</text><text class="n" x="280" y="586">N</text>
+    </svg>
+
+    <!-- Columna 1 -->
+    <div class="t nueva" style="left:20px;top:10px"><h3>LEYENDAS <span class="tag">NUEVA</span></h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>bigint municipio_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>integer orden</span></li>
+      <li><span>text titulo</span><em>NOT NULL</em></li>
+      <li><span>text texto</span><em>NOT NULL</em></li>
+    </ul></div>
+
+    <div class="t nueva" style="left:20px;top:140px"><h3>FIESTAS <span class="tag">NUEVA</span></h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>bigint municipio_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>integer orden</span></li>
+      <li><span>text nombre</span><em>NOT NULL</em></li>
+      <li><span>text cuando</span><em>NOT NULL</em></li>
+      <li><span>text descripcion</span><em>NOT NULL</em></li>
+    </ul></div>
+
+    <div class="t nueva" style="left:20px;top:290px"><h3>PERFILES <span class="tag">NUEVA · USUARIOS</span></h3><ul>
+      <li><span>uuid id</span><em><span class="pk">PK</span> · <span class="fk">FK auth.users</span></em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>timestamptz updated_at</span></li>
+      <li><span>text email</span><em>UK · NOT NULL</em></li>
+      <li><span>text nombre</span><em>NOT NULL</em></li>
+      <li><span>text apellidos</span><em>NOT NULL</em></li>
+      <li><span>text telefono</span><em>NOT NULL · E.164</em></li>
+      <li><span>bigint municipio_id</span><em class="fk">FK · NULL</em></li>
+      <li><span>timestamptz acepta_privacidad</span><em>NOT NULL</em></li>
+      <li><span>boolean acepta_comunicaciones</span></li>
+      <li><span style="color:var(--gris)">(sin columna de contraseña)</span></li>
+    </ul></div>
+
+    <div class="t externa" style="left:20px;top:510px"><h3>AUTH.USERS <span class="tag">GESTIONA SUPABASE AUTH</span></h3><ul>
+      <li><span>uuid id</span><em class="pk">PK</em></li>
+      <li><span>text email</span><em>UK</em></li>
+      <li><span>text encrypted_password</span><em>hash bcrypt</em></li>
+      <li><span>timestamptz email_confirmed_at</span></li>
+      <li><span>jsonb raw_user_meta_data</span></li>
+    </ul></div>
+
+    <!-- Columna 2 -->
+    <div class="t" style="left:290px;top:10px"><h3>MUNICIPIOS</h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>text nombre</span><em class="pk">UK</em></li>
+      <li><span>text descripcion</span></li>
+      <li><span>text imagen</span></li>
+      <li><span>double precision latitud_centro</span></li>
+      <li><span>double precision longitud_centro</span></li>
+      <li class="n"><span>text slug</span><em>UK</em></li>
+      <li class="n"><span>text sena</span></li>
+      <li class="n"><span>smallint zoom</span></li>
+      <li class="n"><span>text[] historia</span></li>
+      <li class="n"><span>text[] gastronomia</span></li>
+    </ul></div>
+
+    <div class="t" style="left:290px;top:260px"><h3>NEGOCIOS</h3><ul>
+      <li><span>uuid id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>text nombre</span></li>
+      <li><span>bigint municipio_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>text categoria</span></li>
+      <li><span>text descripcion</span></li>
+      <li><span>text direccion</span></li>
+      <li><span>text telefono</span></li>
+      <li><span>text web</span></li>
+      <li><span>text imagen_url</span></li>
+      <li><span>boolean activo</span></li>
+      <li><span>boolean destacado</span></li>
+      <li><span>numeric puntuacion</span></li>
+      <li><span>double precision latitud</span></li>
+      <li><span>double precision longitud</span></li>
+    </ul></div>
+
+    <div class="t nueva" style="left:290px;top:540px"><h3>MENSAJES <span class="tag">NUEVA · CONTACTO</span></h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>text email</span><em>NOT NULL</em></li>
+      <li><span>text mensaje</span><em>NOT NULL</em></li>
+      <li><span>uuid usuario_id</span><em class="fk">FK auth.users · NULL</em></li>
+    </ul></div>
+
+    <!-- Columna 3 -->
+    <div class="t" style="left:570px;top:10px"><h3>MONUMENTOS</h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>text nombre</span></li>
+      <li><span>text descripcion</span></li>
+      <li><span>text descripcion_corta</span></li>
+      <li><span>text imagen_principal</span></li>
+      <li><span>text direccion</span></li>
+      <li><span>bigint municipio_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>text texto_principal</span></li>
+      <li><span>text seguir_descubriendo</span></li>
+      <li class="n"><span>text categoria</span><em>CHECK</em></li>
+      <li class="n"><span>double precision latitud</span></li>
+      <li class="n"><span>double precision longitud</span></li>
+    </ul></div>
+
+    <div class="t" style="left:570px;top:300px"><h3>IMAGENES_NEGOCIO</h3><ul>
+      <li><span>uuid id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>uuid negocio_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>text imagen_url</span></li>
+      <li><span>integer orden</span></li>
+      <li><span>text descripcion</span></li>
+    </ul></div>
+
+    <div class="t nueva" style="left:570px;top:540px"><h3>SUSCRIPCIONES <span class="tag">NUEVA</span></h3><ul>
+      <li><span>bigint id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>text email</span><em>UK · NOT NULL</em></li>
+    </ul></div>
+
+    <!-- Columna 4 -->
+    <div class="t" style="left:850px;top:10px"><h3>MONUMENTO_SECCIONES</h3><ul>
+      <li><span>uuid id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>bigint monumento_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>integer orden</span></li>
+      <li><span>text titulo</span></li>
+      <li><span>text contenido</span></li>
+    </ul></div>
+
+    <div class="t" style="left:850px;top:150px"><h3>MONUMENTO_CURIOSIDADES</h3><ul>
+      <li><span>uuid id</span><em class="pk">PK</em></li>
+      <li><span>timestamptz created_at</span></li>
+      <li><span>bigint monumento_id</span><em class="fk">FK · NOT NULL</em></li>
+      <li><span>integer orden</span></li>
+      <li><span>text contenido</span></li>
+    </ul></div>
+
+    <div class="leyenda">
+      <div class="caja">
+        <strong>Leyenda</strong><br>
+        <span class="muestra" style="background:var(--azul)"></span>Tabla del modelo original<br>
+        <span class="muestra" style="background:var(--nuevo)"></span>Tabla nueva en la revisión 2<br>
+        <span style="color:var(--nuevo);font-weight:700">+ columna</span> añadida a una tabla existente<br>
+        <span class="muestra" style="background:#4b5563"></span>Tabla interna de Supabase Auth<br>
+        <span class="pk">PK</span> clave primaria · <span class="fk">FK</span> clave foránea · UK UNIQUE
+      </div>
+      <div class="caja">
+        <strong>Tablas municipales independientes</strong><br>
+        Caravaca de la Cruz, Bullas, Cehegin, Moratalla y Calasparra
+        (<code>id</code> bigint PK, <code>created_at</code>, <code>nombre</code> UNIQUE).
+        Sin claves foráneas. La web no las usa y la migración no las modifica.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PÁGINA 2 · DETALLE ============================ -->
+<section class="pagina">
+  <h1>Relaciones, usuarios y seguridad</h1>
+  <p class="sub">Implementación: <code>supabase/migrations/20261212000000_esquema_completo.sql</code> y <code>20261212010000_permisos_api.sql</code> (permisos de la API) · datos de ejemplo, solo para proyectos vacíos: <code>supabase/seed.sql</code></p>
+
+  <h2>Relaciones y cardinalidades</h2>
+  <table>
+    <tr><th>FK declarada</th><th>Cardinalidad desde la tabla referenciada</th><th>Participación de la fila hija</th><th>ON DELETE</th></tr>
+    <tr><td>negocios.municipio_id → municipios.id</td><td>Un municipio tiene cero o muchos negocios.</td><td>Cada negocio pertenece a exactamente un municipio (NOT NULL).</td><td>sin especificar</td></tr>
+    <tr><td>monumentos.municipio_id → municipios.id</td><td>Un municipio tiene cero o muchos monumentos.</td><td>Cada monumento pertenece a exactamente un municipio (NOT NULL).</td><td>sin especificar</td></tr>
+    <tr><td>imagenes_negocio.negocio_id → negocios.id</td><td>Un negocio tiene cero o muchas imágenes.</td><td>Cada imagen pertenece a exactamente un negocio (NOT NULL).</td><td>sin especificar</td></tr>
+    <tr><td>monumento_secciones.monumento_id → monumentos.id</td><td>Un monumento tiene cero o muchas secciones.</td><td>Cada sección pertenece a exactamente un monumento (NOT NULL).</td><td>sin especificar</td></tr>
+    <tr><td>monumento_curiosidades.monumento_id → monumentos.id</td><td>Un monumento tiene cero o muchas curiosidades.</td><td>Cada curiosidad pertenece a exactamente un monumento (NOT NULL).</td><td>sin especificar</td></tr>
+    <tr class="n"><td>leyendas.municipio_id → municipios.id</td><td>Un municipio tiene cero o muchas leyendas.</td><td>Cada leyenda pertenece a exactamente un municipio (NOT NULL).</td><td>CASCADE</td></tr>
+    <tr class="n"><td>fiestas.municipio_id → municipios.id</td><td>Un municipio tiene cero o muchas fiestas.</td><td>Cada fiesta pertenece a exactamente un municipio (NOT NULL).</td><td>CASCADE</td></tr>
+    <tr class="n"><td>perfiles.id → auth.users.id</td><td>Cada cuenta tiene exactamente un perfil (1:1).</td><td>El perfil comparte la clave primaria con su cuenta.</td><td>CASCADE</td></tr>
+    <tr class="n"><td>perfiles.municipio_id → municipios.id</td><td>Un municipio tiene cero o muchos usuarios que son de allí.</td><td>Opcional (NULL = de fuera de la comarca o no lo indica).</td><td>SET NULL</td></tr>
+    <tr class="n"><td>mensajes.usuario_id → auth.users.id</td><td>Un usuario puede enviar cero o muchos mensajes.</td><td>Opcional: los visitantes sin cuenta también pueden escribir.</td><td>SET NULL</td></tr>
+  </table>
+
+  <div class="dos">
+    <div>
+      <h2>Usuarios y contraseñas</h2>
+      <p><strong>Las contraseñas no se guardan en ninguna tabla propia.</strong> Las guarda Supabase Auth en
+        <code>auth.users.encrypted_password</code> como hash <strong>bcrypt</strong> con sal individual. Ese esquema
+        no es accesible desde la web ni con la clave pública <code>anon</code>. Supabase gestiona también la
+        confirmación del correo, la recuperación de contraseña y la renovación de sesiones.</p>
+      <p><strong>perfiles</strong> guarda los datos personales en una relación 1:1 con <code>auth.users</code>. El
+        trigger <code>al_crear_usuario</code> crea el perfil en la misma transacción que la cuenta, con los
+        datos del formulario de registro. Si algún dato no es válido (falta la aceptación de la privacidad,
+        el teléfono no está en formato E.164, el nombre o los apellidos están vacíos), la cuenta no se crea.</p>
+      <p>El trigger <code>al_cambiar_email</code> mantiene <code>perfiles.email</code> igual que el correo
+        confirmado en Auth.</p>
+      <p><strong>Datos personales (RGPD/LSSI):</strong> se piden solo los necesarios. <code>acepta_privacidad</code>
+        guarda cuándo se aceptó la política de privacidad y no se puede reescribir.
+        <code>acepta_comunicaciones</code> es un consentimiento aparte y voluntario.</p>
+    </div>
+    <div>
+      <h2>Seguridad por filas (RLS)</h2>
+      <table>
+        <tr><th>Tabla</th><th>anon (visitante)</th><th>authenticated (usuario)</th></tr>
+        <tr><td>municipios, monumentos, secciones, curiosidades, leyendas, fiestas, imagenes_negocio</td><td>leer</td><td>leer</td></tr>
+        <tr><td>negocios</td><td>leer los activos</td><td>leer los activos</td></tr>
+        <tr class="n"><td>perfiles</td><td>nada</td><td>leer y editar solo el suyo (nombre, apellidos, teléfono, municipio, comunicaciones)</td></tr>
+        <tr class="n"><td>mensajes</td><td>enviar</td><td>enviar (queda asociado a su cuenta)</td></tr>
+        <tr class="n"><td>suscripciones</td><td>enviar</td><td>enviar</td></tr>
+      </table>
+      <p class="nota">Desde la web nadie puede modificar el contenido turístico: se edita desde el panel de Supabase.
+        Los mensajes y las suscripciones solo se leen desde el panel.</p>
+
+      <h2>Columnas añadidas a tablas existentes</h2>
+      <table>
+        <tr><th>Tabla</th><th>Columna</th><th>Uso en la web</th></tr>
+        <tr><td>municipios</td><td>slug (UK, CHECK)</td><td>URL de la página: <code>/caravaca</code></td></tr>
+        <tr><td>municipios</td><td>sena</td><td>Frase corta del mapa de la comarca</td></tr>
+        <tr><td>municipios</td><td>zoom</td><td>Zoom inicial del mapa del municipio</td></tr>
+        <tr><td>municipios</td><td>historia, gastronomia (text[])</td><td>Párrafos de historia y lista de gastronomía</td></tr>
+        <tr><td>monumentos</td><td>categoria (CHECK), latitud, longitud</td><td>Marcador y color en el mapa</td></tr>
+      </table>
+      <p class="nota"><code>municipios.descripcion</code> se usa como introducción y <code>latitud_centro</code>/<code>longitud_centro</code>
+        como centro del mapa. Los monumentos sin coordenadas no aparecen en el mapa.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

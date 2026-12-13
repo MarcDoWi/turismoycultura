@@ -28,7 +28,9 @@ export interface Fiesta {
 }
 
 export interface Municipio {
-  /** Se usa en la URL: /caravaca */
+  /** Clave primaria en la tabla municipios. */
+  bdId: number;
+  /** Slug, se usa en la URL: /caravaca */
   id: string;
   nombre: string;
   /** Una línea que resume el municipio, se muestra al pasar por el mapa. */
@@ -39,6 +41,7 @@ export interface Municipio {
   historia: string[];
   leyendas: Leyenda[];
   fiestas: Fiesta[];
-  sabores: string[];
+  /** Platos, dulces y vinos del municipio. */
+  gastronomia: string[];
   lugares: Lugar[];
 }

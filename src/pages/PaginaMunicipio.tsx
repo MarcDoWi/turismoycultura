@@ -3,12 +3,14 @@ import { Link, useParams } from 'react-router';
 import { useAbrirContacto } from '../components/Layout';
 import { MapaMunicipio, nombresCategoria } from '../components/MapaMunicipio';
 import { fondo, fotoDeRuta } from '../data/fotos';
-import { buscarMunicipio, municipios } from '../data/municipios';
+import { useContenido, useMunicipios } from '../services/contenido';
 import { NoEncontrado } from './NoEncontrado';
 
 export function PaginaMunicipio() {
   const { id } = useParams();
-  const municipio = buscarMunicipio(id);
+  const contenido = useContenido();
+  const municipios = useMunicipios();
+  const municipio = municipios.find((m) => m.id === id);
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const abrirContacto = useAbrirContacto();
 
@@ -18,6 +20,12 @@ export function PaginaMunicipio() {
     window.scrollTo(0, 0);
   }, [municipio]);
 
+  if (contenido.estado === 'cargando') {
+    return <p className="contenedor estado-carga" role="status">Cargando…</p>;
+  }
+  if (contenido.estado === 'error') {
+    return <p className="contenedor estado-carga aviso aviso-error" role="alert">{contenido.mensaje}</p>;
+  }
   if (!municipio) return <NoEncontrado />;
 
   const seleccionado = municipio.lugares.find((l) => l.id === seleccionadoId) ?? null;
@@ -107,11 +115,11 @@ export function PaginaMunicipio() {
             )}
           </section>
 
-          {municipio.sabores.length > 0 && (
-            <section aria-labelledby="titulo-sabores">
-              <h2 id="titulo-sabores">Sabores</h2>
-              <ul className="sabores">
-                {municipio.sabores.map((s) => (
+          {municipio.gastronomia.length > 0 && (
+            <section aria-labelledby="titulo-gastronomia">
+              <h2 id="titulo-gastronomia">Gastronomía</h2>
+              <ul className="gastronomia">
+                {municipio.gastronomia.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ul>

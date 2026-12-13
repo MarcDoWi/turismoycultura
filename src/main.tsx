@@ -5,6 +5,8 @@ import { Layout } from './components/Layout';
 import { Inicio } from './pages/Inicio';
 import { PaginaMunicipio } from './pages/PaginaMunicipio';
 import { NoEncontrado } from './pages/NoEncontrado';
+import { Privacidad } from './pages/Privacidad';
+import { ContenidoProvider } from './services/contenido';
 import { SesionProvider } from './services/sesion';
 import './styles/global.css';
 
@@ -16,15 +18,18 @@ if (!raiz) {
 createRoot(raiz).render(
   <StrictMode>
     <SesionProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Inicio />} />
-            <Route path=":id" element={<PaginaMunicipio />} />
-            <Route path="*" element={<NoEncontrado />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ContenidoProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Inicio />} />
+              <Route path="privacidad" element={<Privacidad />} />
+              <Route path=":id" element={<PaginaMunicipio />} />
+              <Route path="*" element={<NoEncontrado />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ContenidoProvider>
     </SesionProvider>
   </StrictMode>,
 );

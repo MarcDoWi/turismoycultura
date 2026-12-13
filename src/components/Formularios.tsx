@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { entrar, enviarMensaje, registrar, suscribir } from '../services/api';
-import { useSesion } from '../services/sesion';
+import { useMunicipios } from '../services/contenido';
 
 type Estado =
   | { tipo: 'inactivo' }
@@ -31,7 +31,7 @@ const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se ha po
 export function FormAcceso({ onHecho }: { onHecho: () => void }) {
   const [modo, setModo] = useState<'entrar' | 'registro'>('entrar');
   const [estado, setEstado] = useState<Estado>({ tipo: 'inactivo' });
-  const { iniciar } = useSesion();
+  const municipios = useMunicipios();
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,11 +40,34 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
     try {
       const email = campo(datos, 'email');
       const contrasena = campo(datos, 'contrasena');
-      const usuario =
-        modo === 'entrar'
-          ? await entrar(email, contrasena)
-          : await registrar(campo(datos, 'nombre'), email, contrasena);
-      iniciar(usuario);
+      if (modo === 'entrar') {
+        await entrar(email, contrasena);
+        onHecho(); // la sesión la actualiza SesionProvider al recibir el aviso de Supabase
+        return;
+      }
+      if (contrasena !== campo(datos, 'contrasena2')) {
+        throw new Error('Las dos contraseñas no coinciden.');
+      }
+      const municipio = campo(datos, 'municipio');
+      const resultado = await registrar({
+        nombre: campo(datos, 'nombre'),
+        apellidos: campo(datos, 'apellidos'),
+        email,
+        telefono: campo(datos, 'telefono'),
+        municipioId: municipio ? Number(municipio) : null,
+        contrasena,
+        // Las casillas sin marcar no aparecen en FormData.
+        aceptaPrivacidad: datos.get('privacidad') === 'si',
+        aceptaComunicaciones: datos.get('comunicaciones') === 'si',
+      });
+      if (resultado.estado === 'confirmar-correo') {
+        // No se cierra el diálogo: el usuario necesita leer que debe confirmar su correo.
+        setEstado({
+          tipo: 'hecho',
+          texto: `Cuenta creada. Te hemos enviado un enlace a ${email}: púlsalo para activarla y luego entra.`,
+        });
+        return;
+      }
       onHecho();
     } catch (err) {
       setEstado({ tipo: 'error', texto: mensajeDe(err) });
@@ -73,15 +96,39 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
       </div>
 
       {modo === 'registro' && (
-        <label>
-          Nombre
-          <input name="nombre" autoComplete="name" required />
-        </label>
+        <div className="form-fila">
+          <label>
+            Nombre
+            <input name="nombre" autoComplete="given-name" maxLength={100} required />
+          </label>
+          <label>
+            Apellidos
+            <input name="apellidos" autoComplete="family-name" maxLength={150} required />
+          </label>
+        </div>
       )}
       <label>
         Correo electrónico
         <input name="email" type="email" autoComplete="email" required />
       </label>
+      {modo === 'registro' && (
+        <>
+          <label>
+            Teléfono
+            <input name="telefono" type="tel" autoComplete="tel" inputMode="tel" required />
+            <span className="ayuda">9 cifras, o con prefijo si no es español (+33…).</span>
+          </label>
+          <label>
+            ¿De dónde eres?
+            <select name="municipio" defaultValue="">
+              <option value="">De fuera de la comarca / prefiero no decirlo</option>
+              {municipios.map((m) => (
+                <option key={m.bdId} value={m.bdId}>{m.nombre}</option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
       <label>
         Contraseña
         <input
@@ -93,6 +140,32 @@ export function FormAcceso({ onHecho }: { onHecho: () => void }) {
         />
         {modo === 'registro' && <span className="ayuda">Al menos 8 caracteres.</span>}
       </label>
+      {modo === 'registro' && (
+        <>
+          <label>
+            Repite la contraseña
+            <input
+              name="contrasena2"
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+          </label>
+          <label className="casilla">
+            <input type="checkbox" name="privacidad" value="si" required />
+            <span>
+              He leído y acepto la{' '}
+              <a href="/privacidad" target="_blank" rel="noreferrer">política de privacidad</a>.
+              Usaremos tus datos solo para gestionar tu cuenta y no los cederemos a terceros.
+            </span>
+          </label>
+          <label className="casilla">
+            <input type="checkbox" name="comunicaciones" value="si" />
+            <span>Quiero recibir por correo novedades de la comarca (opcional).</span>
+          </label>
+        </>
+      )}
 
       <Aviso estado={estado} />
       <button type="submit" className="boton" disabled={estado.tipo === 'enviando'}>
@@ -132,6 +205,10 @@ export function FormContacto() {
         Mensaje
         <textarea name="mensaje" rows={5} required />
       </label>
+      <p className="ayuda">
+        Usaremos tu correo solo para contestarte. Más información en la{' '}
+        <a href="/privacidad" target="_blank" rel="noreferrer">política de privacidad</a>.
+      </p>
       <Aviso estado={estado} />
       <button type="submit" className="boton" disabled={estado.tipo === 'enviando'}>
         Enviar mensaje
@@ -177,6 +254,10 @@ export function FormSuscripcion() {
       <button type="submit" className="boton" disabled={estado.tipo === 'enviando'}>
         Suscribirme
       </button>
+      <p className="form-suscripcion-legal">
+        Te puedes dar de baja cuando quieras. Más información en la{' '}
+        <a href="/privacidad">política de privacidad</a>.
+      </p>
       <Aviso estado={estado} />
     </form>
   );

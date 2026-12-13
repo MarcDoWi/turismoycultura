@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { fotoDeRuta } from '../data/fotos';
-import { municipios } from '../data/municipios';
+import { useMunicipios } from '../services/contenido';
 import { useSesion } from '../services/sesion';
 import { Dialogo } from './Dialogo';
 import { FormAcceso, FormContacto, FormSuscripcion } from './Formularios';
@@ -12,11 +12,6 @@ const AbrirContactoContext = createContext<() => void>(() => {});
 /** Permite abrir el formulario de contacto desde cualquier página. */
 export const useAbrirContacto = () => useContext(AbrirContactoContext);
 
-const secciones = [
-  { ruta: '/', nombre: 'Inicio' },
-  ...municipios.map((m) => ({ ruta: `/${m.id}`, nombre: m.nombre })),
-];
-
 /** Año de primera publicación de la web. El aviso muestra el rango hasta el año actual. */
 const ANIO_INICIO = 2026;
 const anioActual = new Date().getFullYear();
@@ -26,6 +21,10 @@ export function Layout() {
   const [dialogo, setDialogo] = useState<DialogoAbierto>(null);
   const { usuario, cerrar } = useSesion();
   const { pathname } = useLocation();
+  const secciones = [
+    { ruta: '/', nombre: 'Inicio' },
+    ...useMunicipios().map((m) => ({ ruta: `/${m.id}`, nombre: m.nombre })),
+  ];
   const cerrarDialogo = () => setDialogo(null);
 
   // Foto de la página actual, para citar su autoría en el pie (las licencias lo exigen).
@@ -83,7 +82,8 @@ export function Layout() {
             © {aniosCopyright} Turismo y Cultura ·{' '}
             <button type="button" className="enlace" onClick={() => setDialogo('contacto')}>
               Escríbenos
-            </button>
+            </button>{' '}
+            · <Link to="/privacidad">Política de privacidad</Link>
           </p>
           {foto && (
             <p className="credito">

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { MapaComarca } from '../components/MapaComarca';
 import { fondo, fotos } from '../data/fotos';
-import { buscarMunicipio, municipios } from '../data/municipios';
+import { useContenido, useMunicipios } from '../services/contenido';
 
 const etapas = [
   {
@@ -34,7 +34,9 @@ const etapas = [
 
 export function Inicio() {
   const [activo, setActivo] = useState<string | null>(null);
-  const municipioActivo = buscarMunicipio(activo ?? undefined);
+  const contenido = useContenido();
+  const municipios = useMunicipios();
+  const municipioActivo = municipios.find((m) => m.id === activo);
 
   return (
     <>
@@ -62,6 +64,9 @@ export function Inicio() {
                 </li>
               ))}
             </ul>
+            {contenido.estado === 'error' && (
+              <p className="aviso aviso-error" role="alert">{contenido.mensaje}</p>
+            )}
           </div>
 
           <figure className="portada-mapa">
