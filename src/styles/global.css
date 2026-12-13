@@ -1759,6 +1759,53 @@ a:hover {
   color: #9a6b2f;
 }
 
+/* ---- Contenido sin revisar: exclamación roja hasta que se aprueba ---- */
+.icono-sin-revisar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  margin-inline: 0.3em;
+  border-radius: 50%;
+  background: #c62828;
+  color: #fff;
+  font: 800 0.8em/1 var(--sans);
+  vertical-align: 0.1em;
+}
+
+.admin-lista li.sin-revisar {
+  margin-inline: -0.6rem;
+  padding-inline: 0.6rem;
+  background: #fdeceb;
+}
+
+.admin-lista-titulo .icono-sin-revisar {
+  margin-inline: 0 0.4em;
+}
+
+.enlace.enlace-aprobar {
+  color: #2d6a3e;
+  font-weight: 700;
+}
+
+.boton.boton-aprobar {
+  background: #2d6a3e;
+}
+
+.aviso.aviso-revisar {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #c62828;
+  border-radius: 4px;
+  background: #fdeceb;
+  color: var(--tinta);
+}
+
+.aviso-revisar .icono-sin-revisar {
+  margin-inline: 0 0.5em;
+}
+
 /* Editar / Borrar, en línea y sin romperse */
 .admin-lista-acciones {
   display: flex;

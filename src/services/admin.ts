@@ -57,6 +57,8 @@ export interface LugarAdmin {
   latitud: number | null;
   longitud: number | null;
   fotos: FotoAdmin[];
+  /** false si se cargó de fuera y nadie lo ha aprobado todavía. */
+  revisado: boolean;
 }
 
 export interface FotoAdmin {
@@ -74,6 +76,7 @@ export interface FiestaAdmin {
   nombre: string;
   cuando: string;
   descripcion: string;
+  revisado: boolean;
 }
 
 export interface LeyendaAdmin {
@@ -81,10 +84,12 @@ export interface LeyendaAdmin {
   orden: number;
   titulo: string;
   texto: string;
+  revisado: boolean;
 }
 
 export interface MunicipioAdmin {
   textos: TextosMunicipio;
+  textosRevisados: boolean;
   lugares: LugarAdmin[];
   fiestas: FiestaAdmin[];
   leyendas: LeyendaAdmin[];
@@ -95,13 +100,13 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
   const { data, error } = await cliente()
     .from('municipios')
     .select(`
-      sena, descripcion, historia, gastronomia,
+      sena, descripcion, historia, gastronomia, textos_revisados,
       monumentos (
-        id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud,
+        id, nombre, categoria, descripcion, descripcion_corta, latitud, longitud, revisado,
         monumento_fotos ( id, ruta, pie, orden )
       ),
-      fiestas ( id, orden, nombre, cuando, descripcion ),
-      leyendas ( id, orden, titulo, texto )
+      fiestas ( id, orden, nombre, cuando, descripcion, revisado ),
+      leyendas ( id, orden, titulo, texto, revisado )
     `)
     .eq('id', municipioId)
     .single();
@@ -112,6 +117,7 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
     descripcion: string | null;
     historia: string[];
     gastronomia: string[];
+    textos_revisados: boolean;
     monumentos: (Omit<LugarAdmin, 'nombre' | 'descripcion' | 'fotos'> & {
       nombre: string | null;
       descripcion: string | null;
@@ -131,6 +137,7 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
       historia: fila.historia,
       gastronomia: fila.gastronomia,
     },
+    textosRevisados: fila.textos_revisados,
     lugares: fila.monumentos
       .map((m) => ({
         id: m.id,
@@ -139,6 +146,7 @@ export async function cargarMunicipio(municipioId: number): Promise<MunicipioAdm
         descripcion: m.descripcion ?? m.descripcion_corta ?? '',
         latitud: m.latitud,
         longitud: m.longitud,
+        revisado: m.revisado,
         fotos: m.monumento_fotos
           .map((f) => ({ ...f, pie: f.pie ?? '', url: urlFoto(f.ruta) }))
           .sort(porOrden),
@@ -186,7 +194,7 @@ async function borrarFila(tabla: Tabla, id: number): Promise<void> {
 /** Guarda el lugar y devuelve su id (el nuevo, si se acaba de crear). */
 export const guardarLugar = (
   municipioId: number,
-  l: Omit<LugarAdmin, 'id' | 'fotos'> & { id: number | null },
+  l: Omit<LugarAdmin, 'id' | 'fotos' | 'revisado'> & { id: number | null },
 ) =>
   guardarFila('monumentos', municipioId, l.id, {
     nombre: l.nombre,
@@ -295,7 +303,7 @@ export async function guardarFotos(
   }
 }
 
-export const guardarFiesta = (municipioId: number, f: Omit<FiestaAdmin, 'id'> & { id: number | null }) =>
+export const guardarFiesta = (municipioId: number, f: Omit<FiestaAdmin, 'id' | 'revisado'> & { id: number | null }) =>
   guardarFila('fiestas', municipioId, f.id, {
     orden: f.orden,
     nombre: f.nombre,
@@ -304,9 +312,57 @@ export const guardarFiesta = (municipioId: number, f: Omit<FiestaAdmin, 'id'> & 
   });
 export const borrarFiesta = (id: number) => borrarFila('fiestas', id);
 
-export const guardarLeyenda = (municipioId: number, l: Omit<LeyendaAdmin, 'id'> & { id: number | null }) =>
+export const guardarLeyenda = (municipioId: number, l: Omit<LeyendaAdmin, 'id' | 'revisado'> & { id: number | null }) =>
   guardarFila('leyendas', municipioId, l.id, { orden: l.orden, titulo: l.titulo, texto: l.texto });
 export const borrarLeyenda = (id: number) => borrarFila('leyendas', id);
+
+// ---------------------------------------------------------------------------
+// Revisión: lo que se cargó de fuentes externas espera a que alguien lo apruebe
+// (migración 20261214010000_contenido_revisado.sql).
+// ---------------------------------------------------------------------------
+
+export type TipoRevisable = 'lugar' | 'fiesta' | 'leyenda';
+const TABLA_DE: Record<TipoRevisable, Tabla> = { lugar: 'monumentos', fiesta: 'fiestas', leyenda: 'leyendas' };
+
+/** Marca un lugar, fiesta o leyenda como revisado. */
+export async function aprobar(tipo: TipoRevisable, id: number): Promise<void> {
+  const { data, error } = await cliente()
+    .from(TABLA_DE[tipo])
+    .update({ revisado: true })
+    .eq('id', id)
+    .select('id');
+  if (error) throw errorDeBD(error, 'aprobarlo');
+  comprobarFilas(data, 'aprobarlo');
+}
+
+/** Marca como revisados los textos (seña, introducción, historia y gastronomía) del municipio. */
+export async function aprobarTextos(municipioId: number): Promise<void> {
+  const { data, error } = await cliente()
+    .from('municipios')
+    .update({ textos_revisados: true })
+    .eq('id', municipioId)
+    .select('id');
+  if (error) throw errorDeBD(error, 'aprobar los textos');
+  comprobarFilas(data, 'aprobar los textos');
+}
+
+/** Cuántas cosas quedan sin revisar en cada municipio (id → número). */
+export async function contarSinRevisar(): Promise<Map<number, number>> {
+  const consultas = await Promise.all([
+    cliente().from('monumentos').select('municipio_id').eq('revisado', false),
+    cliente().from('fiestas').select('municipio_id').eq('revisado', false),
+    cliente().from('leyendas').select('municipio_id').eq('revisado', false),
+    cliente().from('municipios').select('municipio_id:id').eq('textos_revisados', false),
+  ]);
+  const cuenta = new Map<number, number>();
+  for (const { data, error } of consultas) {
+    if (error) throw errorDeBD(error, 'contar lo pendiente de revisar');
+    for (const { municipio_id } of data as { municipio_id: number }[]) {
+      cuenta.set(municipio_id, (cuenta.get(municipio_id) ?? 0) + 1);
+    }
+  }
+  return cuenta;
+}
 
 // ---------------------------------------------------------------------------
 // Mensajes de contacto

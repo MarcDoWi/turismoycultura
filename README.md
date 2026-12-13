@@ -11,9 +11,10 @@ Está hecha con React, TypeScript y Vite. Los mapas de los municipios usan Leafl
    2. `supabase/migrations/20261212010000_permisos_api.sql`: da a la web permiso para leer leyendas y fiestas y para enviar mensajes y suscripciones.
    3. `supabase/migrations/20261213000000_administracion_y_limites.sql`: crea el rol de administrador y el límite de envíos.
    4. `supabase/migrations/20261214000000_fotos_monumentos.sql`: crea la tabla de fotos de los lugares y da permisos sobre el bucket `monumentos` de Storage.
-   5. Solo en un proyecto vacío: `supabase/seed.sql`, que carga textos y lugares de ejemplo. **No lo ejecutes en el proyecto de producción**, que ya tiene sus propios datos.
+   5. `supabase/migrations/20261214010000_contenido_revisado.sql`: añade la marca de «sin revisar» a lugares, fiestas, leyendas y textos de los municipios.
+   6. Solo en un proyecto vacío: `supabase/seed.sql`, que carga textos y lugares de ejemplo. **No lo ejecutes en el proyecto de producción**, que ya tiene sus propios datos.
 
-   Los archivos se pueden ejecutar varias veces sin duplicar ni borrar datos. En el proyecto de producción (`brkkcillvooobvrhwall`) las cuatro migraciones ya están aplicadas.
+   Los archivos se pueden ejecutar varias veces sin duplicar ni borrar datos. En el proyecto de producción (`brkkcillvooobvrhwall`) las cinco migraciones ya están aplicadas, y también `supabase/contenido_noroeste.sql` (ver «Contenido sin revisar»).
 2. **Claves.** La web necesita dos variables, que se sacan de Supabase > Project Settings > API:
    - `VITE_SUPABASE_URL`: la URL del proyecto.
    - `VITE_SUPABASE_ANON_KEY`: la clave *publishable* (o *anon*). Es pública por diseño; nunca pongas la *secret* ni la *service_role*.
@@ -35,6 +36,7 @@ npm run build    # compila en dist/
 | `doc/modelo_er_turismoycultura.pdf` | Modelo entidad/relación. Se genera a partir de `doc/modelo-er.html` |
 | `supabase/migrations/` | Esquema de la base de datos, triggers y políticas RLS |
 | `supabase/seed.sql` | Contenido inicial: municipios, lugares, leyendas y fiestas |
+| `supabase/contenido_noroeste.sql` | Carga de diciembre de 2026: lugares, fiestas, leyendas y textos sacados de fuentes públicas, sin revisar |
 | `src/services/contenido.tsx` | Carga el contenido turístico desde Supabase |
 | `src/services/api.ts` | Registro, acceso, recuperar la contraseña, contacto y suscripción |
 | `src/services/sesion.tsx` | Quién ha entrado y si es administrador |
@@ -82,6 +84,15 @@ Al pulsar un lugar en el mapa o en la lista de la página de un municipio, el co
 - Antes de subirlas, el navegador las reduce a 1920 px por el lado largo y las convierte a WebP. Así pesan poco y pierden los datos de la cámara, posición GPS incluida. El bucket solo admite JPG, PNG y WebP de hasta 5 MB.
 - El panel sube las fotos a `lugares/<id del lugar>/` y borra el archivo al quitar la foto o el lugar. Las fotos que se subieron a mano a otras carpetas (las del Castillo de Caravaca) solo se quitan de la ficha: el archivo se queda en Storage.
 - Solo los administradores pueden subir, cambiar o borrar archivos del bucket (políticas RLS de `storage.objects`). Cualquiera puede ver las fotos con su URL pública, pero nadie más puede listar el bucket.
+
+## Contenido sin revisar
+
+La información que no ha escrito un administrador entra marcada como **sin revisar**: en `monumentos`, `fiestas` y `leyendas` con `revisado = false`, y en `municipios` con `textos_revisados = false`. Es el caso de la carga de `supabase/contenido_noroeste.sql`, reunida de webs de turismo, guías y prensa.
+
+- En la pestaña **Contenido** del panel, cada elemento sin revisar lleva una exclamación roja, que también aparece en el botón de su municipio y en el título de su lista. Arriba se ve cuántos quedan en total.
+- **Aprobar** quita la marca; en los textos del municipio el botón es **Aprobar textos**. Antes conviene abrir **Editar**, leer el contenido y corregirlo. En los lugares nuevos hay que comprobar también la posición en el mapa, porque es aproximada.
+- Lo que se crea desde el panel entra ya revisado. Editar algo no lo aprueba: hay que pulsar «Aprobar».
+- La marca solo afecta al panel: el contenido sin revisar **ya se ve en la web pública**. Si algo es incorrecto, corrígelo o bórralo.
 
 ## Límite de envíos (antispam)
 
