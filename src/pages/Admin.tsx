@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AdminContenido } from '../components/admin/AdminContenido';
 import { AdminMensajes } from '../components/admin/AdminMensajes';
 import { AdminUsuarios } from '../components/admin/AdminUsuarios';
+import { DatosVisiblesProveedor, InterruptorDatos } from '../components/admin/DatosPrivados';
 import { useSesion } from '../services/sesion';
 
 const PESTANAS = [
@@ -19,6 +20,8 @@ export function Admin() {
   const { usuario, listo, esAdmin } = useSesion();
   // La pestaña va en la dirección (?seccion=mensajes) para que recargar no la cambie.
   const [parametros, setParametros] = useSearchParams();
+  // Correos y teléfonos van tapados; esto los destapa todos (ver DatosPrivados.tsx).
+  const [datosVisibles, setDatosVisibles] = useState(false);
   const actual = PESTANAS.find((p) => p.id === parametros.get('seccion')) ?? PESTANAS[0];
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export function Admin() {
         <div className="contenedor">
           <h1>Administración</h1>
           <p>Lo que cambies aquí se publica en la web al momento.</p>
+          <InterruptorDatos visibles={datosVisibles} onCambiar={setDatosVisibles} />
           <div className="admin-pestanas" role="tablist" aria-label="Secciones del panel">
             {PESTANAS.map((p) => (
               <button
@@ -73,7 +77,9 @@ export function Admin() {
         role="tabpanel"
         aria-labelledby={`pestana-${actual.id}`}
       >
-        <Panel />
+        <DatosVisiblesProveedor value={datosVisibles}>
+          <Panel />
+        </DatosVisiblesProveedor>
       </div>
     </div>
   );

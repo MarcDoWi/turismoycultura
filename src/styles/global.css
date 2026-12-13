@@ -1559,6 +1559,41 @@ a:hover {
   opacity: 0.85;
 }
 
+/* Interruptor que destapa a la vez todos los correos y teléfonos */
+.admin-interruptor-datos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.5rem 0 1.25rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.admin-interruptor-datos input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--esparto);
+}
+
+/* Correo o teléfono tapado, con su botón «Ver» */
+.dato-oculto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+}
+
+.dato-oculto-tapado {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.dato-oculto-boton {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 /* Pestañas Contenido / Mensajes / Usuarios, pegadas al borde de la banda */
 .admin-pestanas {
   display: flex;

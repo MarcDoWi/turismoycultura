@@ -17,6 +17,7 @@ import {
   useEnvio,
   type Borrado,
 } from './comun';
+import { DatoOculto } from './DatosPrivados';
 
 const normalizar = (t: string) =>
   t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -47,10 +48,10 @@ export function AdminUsuarios() {
   const nombreMunicipio = (id: number | null) =>
     municipios.find((m) => m.bdId === id)?.nombre ?? 'Fuera de la comarca';
 
-  function pedirBorrado(correo: string, borrarRastro: boolean) {
+  function pedirBorrado(correo: string, borrarRastro: boolean, nombre?: string) {
     setAviso(null);
     setBorrado({
-      que: `la cuenta de ${correo}`,
+      que: `la cuenta de ${nombre || correo}`,
       detalle: borrarRastro
         ? 'Se borran la cuenta, su perfil, sus mensajes de contacto y su suscripción a las novedades.'
         : 'Se borran la cuenta y su perfil. Sus mensajes de contacto y su suscripción se conservan.',
@@ -119,8 +120,8 @@ export function AdminUsuarios() {
                       {p.nombre} {p.apellidos}
                       {p.id === usuario?.id && <span className="etiqueta etiqueta-suave">Tú</span>}
                     </th>
-                    <td><a href={`mailto:${p.email}`}>{p.email}</a></td>
-                    <td>{p.telefono}</td>
+                    <td><DatoOculto valor={p.email} tipo="correo" /></td>
+                    <td><DatoOculto valor={p.telefono} tipo="telefono" /></td>
                     <td>{nombreMunicipio(p.municipio_id)}</td>
                     <td>{p.acepta_comunicaciones ? 'Sí' : 'No'}</td>
                     <td>{fecha(p.created_at)}</td>
@@ -132,7 +133,7 @@ export function AdminUsuarios() {
                         <button
                           type="button"
                           className="enlace enlace-peligro"
-                          onClick={() => pedirBorrado(p.email, true)}
+                          onClick={() => pedirBorrado(p.email, true, `${p.nombre} ${p.apellidos}`.trim())}
                         >
                           Borrar
                         </button>
@@ -152,7 +153,7 @@ export function AdminUsuarios() {
             key={editando.id}
             perfil={editando}
             onCancelar={() => setEditando(null)}
-            onHecho={() => hecho(`Datos de ${editando.email} guardados.`)}
+            onHecho={() => hecho(`Datos de ${editando.nombre} ${editando.apellidos} guardados.`)}
           />
         )}
       </Dialogo>
@@ -226,7 +227,7 @@ function FormPerfil({
   return (
     <form className="form" onSubmit={enviar}>
       <p className="form-intro">
-        Cuenta de <strong>{perfil.email}</strong>. El correo no se puede cambiar desde aquí.
+        Cuenta de <strong><DatoOculto valor={perfil.email} tipo="correo" /></strong>. El correo no se puede cambiar desde aquí.
       </p>
       <div className="form-fila">
         <label>

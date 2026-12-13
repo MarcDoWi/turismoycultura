@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { borrarMensaje, listarMensajes, marcarLeido, type Mensaje } from '../../services/admin';
 import { ConfirmarBorrado, fecha, mensajeDe, type Borrado } from './comun';
+import { DatoOculto, ocultarCorreo, useDatosVisibles } from './DatosPrivados';
 
 /** Pestaña «Mensajes»: lo que la gente envía desde el formulario de contacto. */
 export function AdminMensajes() {
@@ -9,6 +10,7 @@ export function AdminMensajes() {
   const [soloSinLeer, setSoloSinLeer] = useState(false);
   const [borrado, setBorrado] = useState<Borrado | null>(null);
   const [version, setVersion] = useState(0);
+  const datosVisibles = useDatosVisibles();
 
   useEffect(() => {
     let vigente = true;
@@ -65,7 +67,7 @@ export function AdminMensajes() {
             <li key={m.id} className={m.leido ? 'leido' : undefined}>
               <article className="admin-tarjeta">
                 <header className="admin-mensaje-cabecera">
-                  <a href={`mailto:${m.email}`} className="admin-mensaje-email">{m.email}</a>
+                  <DatoOculto valor={m.email} tipo="correo" className="admin-mensaje-email" />
                   {!m.leido && <span className="etiqueta">Nuevo</span>}
                   {m.usuario_id && <span className="etiqueta etiqueta-suave">Con cuenta</span>}
                   <time dateTime={m.created_at}>{fecha(m.created_at)}</time>
@@ -87,7 +89,7 @@ export function AdminMensajes() {
                     className="enlace enlace-peligro"
                     onClick={() =>
                       setBorrado({
-                        que: `el mensaje de ${m.email}`,
+                        que: `el mensaje de ${datosVisibles ? m.email : ocultarCorreo(m.email)}`,
                         accion: () => borrarMensaje(m.id),
                       })
                     }
